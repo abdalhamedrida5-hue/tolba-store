@@ -1,0 +1,16 @@
+{
+  "name": "tolba-store",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tolba Software store: bilingual product pages, Vodafone Cash orders, admin approval, hashed activation codes",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.16"
+  }
+}
