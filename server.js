@@ -1108,15 +1108,56 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
 .phero h1{color:#fff;margin:10px 0 6px}
 .phero p{color:rgba(255,255,255,.92);margin:0;max-width:640px}
 .phero .chip{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.18);font-weight:800;font-size:18px;color:#fff}
+/* ---- theme B: bright daylight, colour rail ---- */
+[data-theme="b"]{--bg:#F2F3F5;--line:#DDE1E7;--acc:#D97706}
+[data-theme="b"] body{background:#F2F3F5;background-image:none}
+[data-theme="b"] .hero{background:#fff;color:var(--txt);border:1px solid var(--line);box-shadow:0 12px 34px rgba(16,24,40,.08);padding-top:40px}
+[data-theme="b"] .hero:before{content:"";position:absolute;inset-inline:0;top:0;height:6px;background:linear-gradient(90deg,#0F9D76,#2563EB,#7C3AED,#0891B2,#F97316)}
+[data-theme="b"] .hero:after{display:none}
+[data-theme="b"] .hero h1{color:var(--txt)}
+[data-theme="b"] .hero p{color:#4B5563}
+[data-theme="b"] .hero .badge{border-color:var(--line);color:#4B5563;background:#F7F8FA}
+[data-theme="b"] .hero .btn.ghost{background:#fff;border-color:var(--line);color:var(--txt)}
+[data-theme="b"] .btn{background:#111827;box-shadow:none}
+[data-theme="b"] .card .bar{inset-inline-start:0;inset-inline-end:auto;top:0;bottom:0;width:5px;height:auto}
+[data-theme="b"] .card .chip{border-radius:50%}
+[data-theme="b"] .phero{background:#fff;color:var(--txt);border:1px solid var(--line);border-top:6px solid var(--c);box-shadow:0 12px 34px rgba(16,24,40,.08)}
+[data-theme="b"] .phero h1,[data-theme="b"] .phero p{color:var(--txt)}
+[data-theme="b"] .phero .chip{background:var(--c);color:#fff}
+[data-theme="b"] .wm-b{font-weight:900;font-size:21px;letter-spacing:-.6px;text-transform:lowercase;color:var(--txt)}
+[data-theme="b"] .wm-b span{font-weight:700;font-size:10.5px;letter-spacing:2.6px;text-transform:uppercase;color:#6B7280;margin-inline-start:7px}
+/* ---- theme C: deep porcelain, indigo ---- */
+[data-theme="c"]{--bg:#E8EAEF;--line:#D6DAE2;--acc:#4F46E5}
+[data-theme="c"] body{background:#E8EAEF;background-image:none}
+[data-theme="c"] .hero{border-radius:26px;background:linear-gradient(135deg,#312E81 0%,#1E1B4B 58%,#0F172A 100%)}
+[data-theme="c"] .hero:after{background:radial-gradient(circle,rgba(99,102,241,.55),transparent 66%)}
+[data-theme="c"] .btn{background:#4F46E5;box-shadow:0 8px 20px rgba(79,70,229,.26)}
+[data-theme="c"] .card{border-radius:20px}
+[data-theme="c"] .card .chip{border-radius:14px}
+[data-theme="c"] .phero{background:linear-gradient(135deg,var(--c),#1E1B4B)}
+[data-theme="c"] .wm-c{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:19px;letter-spacing:1.2px;color:var(--txt)}
+/* ---- wordmark base ---- */
+.wm{font-weight:800;font-size:18px;letter-spacing:.2px;color:var(--txt)}
+.wm span{color:var(--acc)}
+.logo-sheet{display:flex;flex-direction:column;gap:26px;align-items:center;justify-content:center;min-height:320px;background:#fff;border:1px solid var(--line);border-radius:20px;margin:26px 0;box-shadow:var(--shadow)}
+.logo-sheet .big{display:flex;align-items:center;gap:16px}
+.logo-sheet .big .wm{font-size:30px}
 @media(max-width:620px){h1{font-size:26px}.kv{grid-template-columns:120px 1fr}.walletbox .num{font-size:22px}.hero{padding:30px 20px}.phero{padding:24px 18px}}
 `;
 
 const MARK = `<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" style="flex:0 0 auto"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24324B"/><stop offset="1" stop-color="#0B111D"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="11" fill="url(#tg)"/><path d="M11.5 13.5h17M20 13.5v14.5" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/><circle cx="29.5" cy="27.5" r="3.4" fill="#12B886"/></svg>`;
 
-function layout({ lang, title, body, admin = false, head = '' }) {
+const MARKS = {
+  a: { mark: MARK, word: '<span class="wm">Tolba<span>.</span>Software</span>' },
+  b: { mark: `<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" style="flex:0 0 auto"><circle cx="20" cy="20" r="19" fill="#111827"/><path d="M12.5 15.5h15M20 15.5v13" stroke="#F59E0B" stroke-width="3.6" stroke-linecap="round"/><circle cx="28.5" cy="25.5" r="2.6" fill="#FFFFFF"/></svg>`, word: '<span class="wm wm-b">tolba<span>software</span></span>' },
+  c: { mark: `<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" style="flex:0 0 auto"><rect x="1" y="1" width="38" height="38" rx="8" fill="#EEF0FF" stroke="#4F46E5" stroke-width="1.5"/><rect x="9" y="11" width="22" height="4.4" rx="2.2" fill="#4F46E5"/><rect x="17.8" y="11" width="4.4" height="18" rx="2.2" fill="#4F46E5"/><circle cx="29.5" cy="27.5" r="2.6" fill="#6366F1"/></svg>`, word: '<span class="wm wm-c">Tolba Software</span>' }
+};
+
+function layout({ lang, title, body, admin = false, head = '', theme = 'a' }) {
   const s = t(lang);
+  const m = MARKS[theme] || MARKS.a;
   return `<!doctype html>
-<html lang="${lang}" dir="${s.dir}">
+<html lang="${lang}" dir="${s.dir}" data-theme="${theme}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1126,7 +1167,7 @@ function layout({ lang, title, body, admin = false, head = '' }) {
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="/?lang=${lang}">${MARK}<span class="wm">Tolba<span>.</span>Software</span></a>
+  <a class="brand" href="/?lang=${lang}">${m.mark}${m.word}</a>
   <nav class="main">
     <a href="/?lang=${lang}#products">${s.nav_products}</a>
     <a href="/?lang=${lang}#how">${s.nav_how}</a>
@@ -1147,12 +1188,12 @@ function layout({ lang, title, body, admin = false, head = '' }) {
 </body></html>`;
 }
 
-module.exports = { STR, t, esc, layout, CSS };
+module.exports = { STR, t, esc, layout, CSS, MARKS };
 
 })(__m['ui'], __m['ui'].exports);
 __m['pages'] = { exports: {} };
 (function (module, exports) {
-const { layout, esc, t } = __req('ui');
+const { layout, esc, t, MARKS } = __req('ui');
 const { PRODUCTS, bySlug, groups, SUPPORT_EMAIL } = __req('products');
 
 const VODAFONE = process.env.VODAFONE_NUMBER || '01061777039';
@@ -1168,7 +1209,7 @@ function priceLine(p, lang) {
 }
 
 /* ---------------- home ---------------- */
-function homePage(lang) {
+function homePage(lang, theme) {
   const s = t(lang);
   const cards = groups(lang)
     .map((g) => {
@@ -1230,11 +1271,11 @@ function homePage(lang) {
     ${lang === 'ar' ? 'الاسترجاع خلال 14 يوم لو الخدمة ما اشتغلتش أو ما استخدمتهاش.' : '14-day refund if the service did not work or was not used.'}
     <a href="/refund?lang=${lang}">${s.nav_refund}</a>
   </div>`;
-  return layout({ lang, title: s.products_title, body });
+  return layout({ lang, title: s.products_title, body, theme });
 }
 
 /* ---------------- product ---------------- */
-function productPage(lang, slug) {
+function productPage(lang, slug, theme) {
   const s = t(lang);
   const p = bySlug(slug);
   if (!p) return null;
@@ -1265,7 +1306,7 @@ function productPage(lang, slug) {
     ${alt ? `<div style="margin-top:16px"><span class="hint">${lang === 'ar' ? 'باقات تانية:' : 'Other plans:'}</span> ${alt}</div>` : ''}
   </div>
   <p class="hint"><a href="/?lang=${lang}">${s.back_products}</a></p>`;
-  return layout({ lang, title: d.name, body });
+  return layout({ lang, title: d.name, body, theme });
 }
 
 /* ---------------- buy / checkout ---------------- */
@@ -1563,7 +1604,24 @@ function redeemPage(lang) {
   return layout({ lang, title: s.redeem_title, body });
 }
 
-module.exports = { homePage, productPage, buyPage, orderPage, termsPage, refundPage, redeemPage, money };
+
+/* ---------------- logo sheet (preview only) ---------------- */
+function markPage(lang, theme) {
+  const s = t(lang);
+  const m = MARKS[theme] || MARKS.a;
+  const body = `
+  <h1 style="margin-top:26px">Tolba Software — ${theme.toUpperCase()}</h1>
+  <p class="lead">${lang === 'ar' ? 'اللوجو والوردمارك لوحده، عشان تحكم عليه.' : 'The mark and wordmark on their own.'}</p>
+  <div class="logo-sheet">
+    <div class="big">${m.mark.replace('width="34" height="34"', 'width="72" height="72"')}${m.word}</div>
+  </div>
+  <div class="logo-sheet" style="min-height:180px">
+    <div class="big">${m.mark}${m.word}</div>
+  </div>`;
+  return layout({ lang, title: 'Logo', body, theme });
+}
+
+module.exports = { homePage, productPage, buyPage, orderPage, termsPage, refundPage, redeemPage, markPage, money };
 
 })(__m['pages'], __m['pages'].exports);
 __m['admin'] = { exports: {} };
@@ -1960,6 +2018,18 @@ async function handle(req, res) {
     return res.end();
   }
 
+  if (method === 'GET' && path.startsWith('/preview/')) {
+    const pm = path.match(/^\/preview\/(a|b|c)(?:\/(mark)|\/p\/([a-z0-9-]+))?$/);
+    if (pm) {
+      const theme = pm[1];
+      if (pm[2]) return sendHtml(res, 200, pages.markPage(lang, theme));
+      if (pm[3]) {
+        const html = pages.productPage(lang, pm[3], theme);
+        return html ? sendHtml(res, 200, html) : sendHtml(res, 404, 'not found');
+      }
+      return sendHtml(res, 200, pages.homePage(lang, theme));
+    }
+  }
   if (method === 'GET' && path === '/') return sendHtml(res, 200, pages.homePage(lang));
   if (method === 'GET' && path === '/pricing') {
     return sendHtml(res, 200, layout({ lang, title: 'Pricing', body: `<h1>${lang === 'ar' ? 'الأسعار' : 'Pricing'}</h1><div class="panel">${legal.pricing()}</div>` }));
