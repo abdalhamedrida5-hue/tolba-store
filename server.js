@@ -20,6 +20,7 @@ const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'abdalhamedrida5@gmail.com';
 const BASE = [
   {
     key: 'sheetsnap',
+    color: '#0F9D76',
     prefix: 'SS',
     ar: {
       name: 'SheetSnap Pro',
@@ -52,6 +53,7 @@ const BASE = [
   },
   {
     key: 'blackwall-basic',
+    color: '#2563EB',
     prefix: 'BW',
     ar: {
       name: 'Black Wall — Basic',
@@ -84,6 +86,7 @@ const BASE = [
   },
   {
     key: 'blackwall-pro',
+    color: '#7C3AED',
     prefix: 'BW',
     ar: {
       name: 'Black Wall — Pro',
@@ -112,6 +115,7 @@ const BASE = [
   },
   {
     key: 'rafeeq',
+    color: '#0891B2',
     prefix: 'RF',
     ar: {
       name: 'رفيق',
@@ -144,6 +148,7 @@ const BASE = [
   },
   {
     key: 'yalla-shop',
+    color: '#F97316',
     prefix: 'YS',
     firstMonthFree: true,
     ar: {
@@ -176,6 +181,7 @@ const BASE = [
   },
   {
     key: 'yalla-captain',
+    color: '#EA580C',
     prefix: 'YC',
     firstMonthFree: true,
     ar: {
@@ -210,6 +216,7 @@ const BASE = [
 
 const FREE = {
   slug: 'yalla-nubaria',
+  color: '#F97316',
   prefix: 'YN',
   price: 0,
   validity: 'none',
@@ -245,6 +252,7 @@ for (const base of BASE) {
       price: plan.price,
       validity: plan.validity,
       firstMonthFree: Boolean(base.firstMonthFree),
+      color: base.color,
       kind: 'subscription',
       plan: plan.plan,
       ar: { ...base.ar, plan: plan.ar },
@@ -265,6 +273,7 @@ function paidProducts() {
 function groups(lang) {
   return BASE.map((base) => ({
     key: base.key,
+    color: base.color,
     ar: base.ar,
     en: base.en,
     skus: PRODUCTS.filter((p) => p.group === base.key)
@@ -1023,69 +1032,86 @@ function esc(s) {
 }
 
 const CSS = `
-:root{--bg:#080B14;--panel:#0F1524;--panel2:#131B2E;--line:#1F2A42;--txt:#E8EDF7;--muted:#93A0B8;--acc:#25D3A4;--acc2:#7C6CFF;--warn:#F5A524;--bad:#F0506E;--ok:#25D3A4}
+:root{--bg:#EDEFF2;--bg2:#E3E6EB;--panel:#FFFFFF;--panel2:#F5F6F8;--line:#DCE0E6;--txt:#111827;--muted:#5B6675;--acc:#0F9D76;--acc2:#1E2A44;--warn:#B45309;--bad:#DC2626;--ok:#0F9D76;--shadow:0 1px 2px rgba(16,24,40,.05),0 10px 30px rgba(16,24,40,.07)}
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;line-height:1.6}
-body{padding-bottom:40px}
-a{color:var(--acc);text-decoration:none}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;line-height:1.65}
+body{padding-bottom:40px;background-image:linear-gradient(180deg,#F3F4F6 0%,#E9EBEF 60%,#E5E8EC 100%);background-attachment:fixed}
+a{color:#0B7A5B;text-decoration:none}
 a:hover{text-decoration:underline}
-.wrap{max-width:980px;margin:0 auto;padding:0 18px}
-header.top{border-bottom:1px solid var(--line);background:rgba(8,11,20,.9);position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
-header.top .wrap{display:flex;align-items:center;gap:18px;height:64px}
-.brand{font-weight:800;font-size:19px;letter-spacing:.2px;color:#fff}
-.brand span{color:var(--acc)}
-nav.main{display:flex;gap:16px;margin-inline-start:auto;flex-wrap:wrap}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+header.top{border-bottom:1px solid var(--line);background:rgba(255,255,255,.88);position:sticky;top:0;z-index:10;backdrop-filter:blur(10px)}
+header.top .wrap{display:flex;align-items:center;gap:18px;height:66px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--txt);text-decoration:none}
+.brand:hover{text-decoration:none}
+.brand .wm{font-weight:800;font-size:18px;letter-spacing:.2px;color:var(--txt)}
+.brand .wm span{color:var(--acc)}
+nav.main{display:flex;gap:16px;margin-inline-start:auto;flex-wrap:wrap;align-items:center}
 nav.main a{color:var(--muted);font-size:14px}
-nav.main a:hover{color:#fff;text-decoration:none}
-.langbtn{border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:4px 10px;font-size:13px}
-h1{font-size:34px;line-height:1.25;margin:34px 0 10px;font-weight:800}
-h2{font-size:22px;margin:34px 0 12px}
-h3{font-size:17px;margin:0 0 6px}
-p{color:#C6D0E2}
-.lead{font-size:17px;color:var(--muted);max-width:640px}
-.btn{display:inline-block;background:linear-gradient(135deg,var(--acc),#1FB98F);color:#04150F;font-weight:700;border:0;border-radius:10px;padding:12px 22px;font-size:15px;cursor:pointer}
-.btn:hover{text-decoration:none;filter:brightness(1.07)}
-.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
-.btn.danger{background:transparent;border:1px solid var(--bad);color:var(--bad)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin:18px 0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
-.card .tag{font-size:12px;color:var(--acc);text-transform:uppercase;letter-spacing:.6px}
-.card h3{margin:8px 0 6px;font-size:18px}
-.card p{font-size:14px;color:var(--muted);margin:0 0 14px}
-.price{font-size:26px;font-weight:800;color:#fff}
+nav.main a:hover{color:var(--txt);text-decoration:none}
+.langbtn{border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:4px 10px;font-size:13px;background:#fff}
+.hero{position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(120% 150% at 100% 0%,#22334F 0%,#141C2C 48%,#0B111D 100%);color:#fff;padding:42px 34px 38px;margin:26px 0 12px;box-shadow:0 14px 40px rgba(11,17,29,.22)}
+.hero:after{content:"";position:absolute;inset-inline-end:-70px;bottom:-130px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(15,157,118,.42),transparent 66%)}
+.hero .badge{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 13px;font-size:12.5px;color:#D6DDEA;background:rgba(255,255,255,.05)}
+.hero h1{color:#fff;margin:16px 0 10px;max-width:640px}
+.hero p{color:#C4CCDA;max-width:560px;margin:0}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.hero .btn.ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}
+h1{font-size:33px;line-height:1.25;margin:30px 0 10px;font-weight:800;letter-spacing:-.2px}
+h2{font-size:22px;margin:34px 0 12px;font-weight:800}
+h3{font-size:17px;margin:0 0 6px;font-weight:700}
+p{color:#374151}
+.lead{font-size:16.5px;color:var(--muted);max-width:660px}
+.btn{display:inline-block;background:var(--acc);color:#fff;font-weight:700;border:0;border-radius:11px;padding:12px 22px;font-size:15px;cursor:pointer;box-shadow:0 6px 16px rgba(15,157,118,.22)}
+.btn:hover{text-decoration:none;filter:brightness(1.05)}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--txt);box-shadow:none}
+.btn.danger{background:#fff;border:1px solid var(--bad);color:var(--bad);box-shadow:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:16px;margin:18px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 18px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.card .bar{position:absolute;inset-inline:0;top:0;height:4px;background:var(--c,#0F9D76)}
+.card .chip{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;background:var(--c,#0F9D76);margin-bottom:10px;box-shadow:0 6px 14px rgba(17,24,39,.12)}
+.card .tag{font-size:11.5px;color:var(--c,#0F9D76);text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+.card h3{margin:6px 0 6px;font-size:18px;color:var(--txt)}
+.card p{font-size:14px;color:var(--muted);margin:0 0 12px}
+.price{font-size:25px;font-weight:800;color:var(--txt)}
 .price small{font-size:13px;color:var(--muted);font-weight:500}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
-.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.step b{display:block;margin-bottom:4px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.step b{display:block;margin-bottom:4px;color:var(--txt)}
 .step p{margin:0;font-size:14px;color:var(--muted)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0}
-label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
-input[type=text],input[type=email],input[type=tel],input[type=password],textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px 13px;font-size:15px;font-family:inherit}
-input:focus,textarea:focus{outline:2px solid rgba(37,211,164,.35);border-color:var(--acc)}
-.walletbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#0B2A22;border:1px solid #1C5C4A;border-radius:14px;padding:16px}
-.walletbox .num{font-size:26px;font-weight:800;letter-spacing:1px;color:#fff;direction:ltr}
-.amountbox{font-size:22px;font-weight:800;color:var(--acc)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0;box-shadow:var(--shadow)}
+label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px;font-weight:600}
+input[type=text],input[type=email],input[type=tel],input[type=password],textarea{width:100%;background:#fff;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px 13px;font-size:15px;font-family:inherit}
+input:focus,textarea:focus{outline:2px solid rgba(15,157,118,.25);border-color:var(--acc)}
+.walletbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#EAF7F2;border:1px solid #BFE6D8;border-radius:14px;padding:16px}
+.walletbox .num{font-size:26px;font-weight:800;letter-spacing:1px;color:#0B3B2E;direction:ltr}
+.amountbox{font-size:22px;font-weight:800;color:#0B7A5B}
 .hint{font-size:13px;color:var(--muted)}
-.note{background:#12202F;border:1px solid #1E3A54;border-radius:12px;padding:12px 14px;font-size:14px;color:#BFD3E8}
-.err{background:#2A1420;border:1px solid #5A2033;color:#FFB3C4;border-radius:12px;padding:12px 14px;font-size:14px}
-.ok{background:#0F2A22;border:1px solid #1C5C4A;color:#B9F5E2;border-radius:12px;padding:12px 14px;font-size:14px}
-.pill{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
-.pill.pending{border-color:#6B4E14;background:#2A2110;color:#F5C86B}
-.pill.approved{border-color:#1C5C4A;background:#0F2A22;color:#7CF0C9}
-.pill.rejected{border-color:#5A2033;background:#2A1420;color:#FFA3B8}
-.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:24px;letter-spacing:2px;background:#0B2A22;border:1px dashed #1C5C4A;color:#8CF3D2;border-radius:12px;padding:14px 18px;display:inline-block;direction:ltr}
+.note{background:#FFF7E6;border:1px solid #F0DFB2;border-radius:12px;padding:12px 14px;font-size:14px;color:#6B5316}
+.err{background:#FDECEC;border:1px solid #F5C2C2;color:#9B1C1C;border-radius:12px;padding:12px 14px;font-size:14px}
+.ok{background:#EAF7F2;border:1px solid #BFE6D8;color:#0B6B52;border-radius:12px;padding:12px 14px;font-size:14px}
+.pill{display:inline-block;font-size:12px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:#fff}
+.pill.pending{border-color:#F0DFB2;background:#FFF7E6;color:#8A5B00}
+.pill.approved{border-color:#BFE6D8;background:#EAF7F2;color:#0B6B52}
+.pill.rejected{border-color:#F5C2C2;background:#FDECEC;color:#9B1C1C}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:24px;letter-spacing:2px;background:#EAF7F2;border:1px dashed #9FDCC6;color:#0B6B52;border-radius:12px;padding:14px 18px;display:inline-block;direction:ltr}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-tr:hover td{background:rgba(255,255,255,.02)}
-.thumb{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#000}
+th{color:var(--muted);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+tr:hover td{background:#FAFBFC}
+.thumb{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff}
 .receipt-full{max-width:100%;border-radius:12px;border:1px solid var(--line)}
-footer{border-top:1px solid var(--line);margin-top:50px;padding:24px 0;color:var(--muted);font-size:13px}
+footer{border-top:1px solid var(--line);margin-top:50px;padding:24px 0;color:var(--muted);font-size:13px;background:rgba(255,255,255,.5)}
 footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
 .kv{display:grid;grid-template-columns:160px 1fr;gap:6px 14px;font-size:14px}
 .kv div:nth-child(odd){color:var(--muted)}
-@media(max-width:620px){h1{font-size:26px}.kv{grid-template-columns:120px 1fr}.walletbox .num{font-size:22px}}
+.phero{border-radius:20px;padding:30px 28px;margin:22px 0 6px;color:#fff;background:linear-gradient(135deg,var(--c,#0F9D76),rgba(0,0,0,.35)),var(--c,#0F9D76);box-shadow:0 12px 34px rgba(17,24,39,.16)}
+.phero h1{color:#fff;margin:10px 0 6px}
+.phero p{color:rgba(255,255,255,.92);margin:0;max-width:640px}
+.phero .chip{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.18);font-weight:800;font-size:18px;color:#fff}
+@media(max-width:620px){h1{font-size:26px}.kv{grid-template-columns:120px 1fr}.walletbox .num{font-size:22px}.hero{padding:30px 20px}.phero{padding:24px 18px}}
 `;
+
+const MARK = `<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" style="flex:0 0 auto"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24324B"/><stop offset="1" stop-color="#0B111D"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="11" fill="url(#tg)"/><path d="M11.5 13.5h17M20 13.5v14.5" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/><circle cx="29.5" cy="27.5" r="3.4" fill="#12B886"/></svg>`;
 
 function layout({ lang, title, body, admin = false, head = '' }) {
   const s = t(lang);
@@ -1100,7 +1126,7 @@ function layout({ lang, title, body, admin = false, head = '' }) {
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="/?lang=${lang}">Tolba<span>.</span>Software</a>
+  <a class="brand" href="/?lang=${lang}">${MARK}<span class="wm">Tolba<span>.</span>Software</span></a>
   <nav class="main">
     <a href="/?lang=${lang}#products">${s.nav_products}</a>
     <a href="/?lang=${lang}#how">${s.nav_how}</a>
@@ -1156,7 +1182,9 @@ function homePage(lang) {
           </div>`
         )
         .join('');
-      return `<div class="card">
+      return `<div class="card" style="--c:${g.color || '#0F9D76'}">
+        <div class="bar"></div>
+        <div class="chip">${esc((d.name || ' ').trim().charAt(0))}</div>
         <div class="tag">${esc(d.tag)}</div>
         <h3>${esc(d.name)}</h3>
         <p>${esc(d.summary)}</p>
@@ -1166,7 +1194,9 @@ function homePage(lang) {
     .join('');
   const free = PRODUCTS.find((p) => p.free);
   const fd = free[lang] || free.ar;
-  const freeCard = `<div class="card">
+  const freeCard = `<div class="card" style="--c:${free.color || '#F97316'}">
+    <div class="bar"></div>
+    <div class="chip">${esc((fd.name || ' ').trim().charAt(0))}</div>
     <div class="tag">${esc(fd.tag)}</div>
     <h3>${esc(fd.name)}</h3>
     <p>${esc(fd.summary)}</p>
@@ -1174,11 +1204,14 @@ function homePage(lang) {
   </div>`;
 
   const body = `
-  <h1>${s.hero_title}</h1>
-  <p class="lead">${s.hero_sub}</p>
-  <div style="margin:22px 0;display:flex;gap:12px;flex-wrap:wrap">
-    <a class="btn" href="#products">${s.hero_cta}</a>
-    <a class="btn ghost" href="#how">${s.hero_how}</a>
+  <div class="hero">
+    <span class="badge">${lang === 'ar' ? 'برامج من تصميمنا · تسليم فوري بكود تفعيل' : 'Software we build · delivered instantly by activation code'}</span>
+    <h1>${s.hero_title}</h1>
+    <p>${s.hero_sub}</p>
+    <div class="cta">
+      <a class="btn" href="#products">${s.hero_cta}</a>
+      <a class="btn ghost" href="#how">${s.hero_how}</a>
+    </div>
   </div>
 
   <h2 id="products">${s.products_title}</h2>
@@ -1212,8 +1245,11 @@ function productPage(lang, slug) {
     .join(' ');
   const body = `
   <p class="hint" style="margin-top:22px"><a href="/?lang=${lang}">${s.nav_products}</a> / ${esc(d.name)}</p>
-  <h1>${esc(d.name)}</h1>
-  <p class="lead">${esc(d.summary)}</p>
+  <div class="phero" style="--c:${p.color || '#0F9D76'}">
+    <div class="chip">${esc((d.name || ' ').trim().charAt(0))}</div>
+    <h1>${esc(d.name)}</h1>
+    <p>${esc(d.summary)}</p>
+  </div>
   <div class="panel">
     <div class="kv">
       <div>${lang === 'ar' ? 'السعر' : 'Price'}</div><div class="price">${priceLine(p, lang)}</div>
