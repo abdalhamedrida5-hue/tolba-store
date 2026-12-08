@@ -1233,26 +1233,36 @@ function productPage(lang, slug) {
 }
 
 /* ---------------- buy / checkout ---------------- */
-function buyPage(lang, slug) {
+function buyPage(lang, slug, rawMode) {
   const s = t(lang);
   const p = bySlug(slug);
   if (!p || p.free) return null;
   const d = p[lang] || p.ar;
   const firstFree = Boolean(p.firstMonthFree);
-  const freeNote = firstFree
-    ? `<div class="panel" style="margin-top:14px;border-color:rgba(16,185,129,.45)">
-    <strong>${lang === 'ar' ? 'أول شهر مجاني' : 'First month free'}</strong>
+  const mode = firstFree ? (rawMode === 'paid' ? 'paid' : 'free') : 'paid';
+  const isFree = mode === 'free';
+  const freeIntro = isFree
+    ? `<div class="panel" style="border-color:rgba(16,185,129,.45)">
+    <strong>${lang === 'ar' ? 'أول شهر مجاني — مش هتحوّل أي مبلغ' : 'First month free — you transfer nothing'}</strong>
     <p class="hint" style="margin:8px 0 0">${lang === 'ar'
-      ? 'لو ده أول شهر ليك كمحل أو كابتن، مش هتحوّل أي مبلغ: ابعت الطلب من غير صورة إيصال، وبعد المراجعة هيوصلك كود 30 يوم على إيميلك. من الشهر التاني الاشتراك 100 ج.م شهريًا.'
-      : 'If this is your first month as a shop or captain you transfer nothing: send the order without a receipt and a 30-day code reaches your email after review. From the second month the subscription is 100 EGP per month.'}</p>
+      ? 'ابعت طلبك من غير أي تحويل ومن غير صورة إيصال. بعد المراجعة هيوصلك كود 30 يوم على إيميلك. من الشهر التاني الاشتراك 100 ج.م شهريًا، وصفحة الدفع موجودة في اللينك اللي تحت.'
+      : 'Send your request with no transfer and no receipt. After review a 30-day code reaches your email. From the second month the subscription is 100 EGP per month, and the payment page is linked below.'}</p>
   </div>`
+    : '';
+  const modeSwitch = firstFree
+    ? (isFree
+      ? `<p class="hint" style="margin-top:14px">${lang === 'ar' ? 'مشترك عندنا قبل كده؟' : 'Already subscribed before?'} <a href="/buy/${p.slug}?mode=paid&lang=${lang}">${lang === 'ar' ? 'ادفع الاشتراك 100 ج.م' : 'Pay the 100 EGP subscription'}</a></p>`
+      : `<p class="hint" style="margin-top:14px">${lang === 'ar' ? 'أول مرة تشترك معانا؟' : 'First time with us?'} <a href="/buy/${p.slug}?lang=${lang}">${lang === 'ar' ? 'اطلب الشهر المجاني' : 'Request the free month'}</a></p>`)
     : '';
   const body = `
   <h1 style="margin-bottom:4px">${s.order_title}</h1>
-  <p class="lead" style="font-size:15px">${esc(d.name)} — ${s.order_sub}</p>
+  <p class="lead" style="font-size:15px">${esc(d.name)} — ${firstFree
+    ? (lang === 'ar' ? (isFree ? 'أول شهر مجاني — من غير أي تحويل.' : 'اشتراك شهري 100 ج.م.') : (isFree ? 'First month free — no transfer at all.' : 'Monthly subscription, 100 EGP.'))
+    : s.order_sub}</p>
 
+  ${freeIntro}
   <div class="panel">
-    <h2 style="margin-top:0">${s.step1}</h2>
+    ${isFree ? '' : `<h2 style="margin-top:0">${s.step1}</h2>
     <div class="walletbox">
       <div>
         <div class="hint">${s.wallet}</div>
@@ -1264,8 +1274,7 @@ function buyPage(lang, slug) {
       </div>
       <button class="btn ghost" type="button" id="copybtn" data-copy="${esc(VODAFONE)}">${s.copy}</button>
     </div>
-    <p class="hint" style="margin-top:10px">${s.step1_note}</p>
-    ${freeNote}
+    <p class="hint" style="margin-top:10px">${s.step1_note}</p>`}
 
     <h2>${s.step2}</h2>
     <label for="email">${s.email} <span class="hint">(${s.required})</span></label>
@@ -1276,29 +1285,33 @@ function buyPage(lang, slug) {
     <label for="phone">${s.phone}</label>
     <input id="phone" type="tel" inputmode="tel" autocomplete="tel">
 
-    <h2>${s.step3}${firstFree ? ` <span class="hint">(${lang === 'ar' ? 'اختياري في أول شهر' : 'optional in the first month'})</span>` : ''}</h2>
+    ${isFree ? '' : `<h2>${s.step3}</h2>
     <input id="file" type="file" accept="image/png,image/jpeg,image/webp" style="display:none">
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <button class="btn ghost" type="button" id="choosebtn">${s.choose_file}</button>
       <span class="hint" id="filename">${s.receipt_hint}</span>
     </div>
-    <img id="preview" alt="" style="display:none;max-width:220px;margin-top:12px;border-radius:10px;border:1px solid var(--line)">
+    <img id="preview" alt="" style="display:none;max-width:220px;margin-top:12px;border-radius:10px;border:1px solid var(--line)">`}
     <div id="err" class="err" style="display:none;margin-top:14px"></div>
     <div style="margin-top:18px">
       <button class="btn" type="button" id="submitbtn">${s.submit}</button>
       <span class="hint" style="margin-inline-start:10px">${s.agree} <a href="/terms?lang=${lang}">${s.nav_terms}</a></span>
     </div>
   </div>
+  ${modeSwitch}
 
   <script>
-  const S = ${JSON.stringify({ product: p.slug, lang, amount: p.price, firstFree, strings: { err_email: s.err_email, err_receipt: s.err_receipt, err_generic: s.err_generic, sending: s.sending, submit: s.submit, copied: s.copied, copy: s.copy } })};
+  const S = ${JSON.stringify({ product: p.slug, lang, amount: p.price, firstFree, mode, strings: { err_email: s.err_email, err_receipt: s.err_receipt, err_generic: s.err_generic, sending: s.sending, submit: s.submit, copied: s.copied, copy: s.copy } })};
   let receiptData = null;
   const $ = (id) => document.getElementById(id);
-  $('copybtn').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText($('copybtn').dataset.copy); $('copybtn').textContent = S.strings.copied; } catch (e) {}
+  const copyBtn = $('copybtn');
+  if (copyBtn) copyBtn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(copyBtn.dataset.copy); copyBtn.textContent = S.strings.copied; } catch (e) {}
   });
-  $('choosebtn').addEventListener('click', () => $('file').click());
-  $('file').addEventListener('change', async (ev) => {
+  const chooseBtn = $('choosebtn');
+  const fileInput = $('file');
+  if (chooseBtn && fileInput) chooseBtn.addEventListener('click', () => fileInput.click());
+  if (fileInput) fileInput.addEventListener('change', async (ev) => {
     const f = ev.target.files && ev.target.files[0];
     if (!f) return;
     $('filename').textContent = f.name + ' (' + Math.round(f.size / 1024) + ' KB)';
@@ -1329,15 +1342,21 @@ function buyPage(lang, slug) {
   $('submitbtn').addEventListener('click', async () => {
     const email = $('email').value.trim();
     if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) return showErr(S.strings.err_email);
-    if (!receiptData && !S.firstFree) return showErr(S.strings.err_receipt);
+    if (!receiptData && S.mode !== 'free') return showErr(S.strings.err_receipt);
     $('err').style.display = 'none';
     $('submitbtn').disabled = true; $('submitbtn').textContent = S.strings.sending;
     try {
       const r = await fetch('/api/orders', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product: S.product, email, name: $('name').value.trim(), phone: $('phone').value.trim(), receipt: receiptData || '', lang: S.lang })
+        body: JSON.stringify({ product: S.product, email, name: $('name').value.trim(), phone: $('phone').value.trim(), receipt: receiptData || '', free: S.mode === 'free', lang: S.lang })
       });
       const j = await r.json();
+      if (j && j.error === 'needs_payment') {
+        $('submitbtn').disabled = false; $('submitbtn').textContent = S.strings.submit;
+        const link = '/buy/' + S.product + '?mode=paid&lang=' + S.lang;
+        showErr((S.lang === 'ar' ? 'الرقم أو الإيميل ده استخدم الشهر المجاني قبل كده. الاشتراك بقى 100 ج.م شهريًا — ' : 'This phone or email already used the free month. The subscription is 100 EGP a month — ') + '<a href="' + link + '">' + (S.lang === 'ar' ? 'كمّل الدفع من هنا' : 'continue to payment here') + '</a>');
+        return;
+      }
       if (!r.ok || !j.ok) throw new Error(j.error || 'failed');
       location.href = '/order/' + j.order.id + '?t=' + j.order.token + '&lang=' + S.lang;
     } catch (e) {
@@ -1923,7 +1942,7 @@ async function handle(req, res) {
     return html ? sendHtml(res, 200, html) : sendHtml(res, 404, layout({ lang, title: s.not_found, body: `<h1>${s.not_found}</h1>` }));
   }
   if (method === 'GET' && (m = path.match(/^\/buy\/([a-z0-9-]+)$/))) {
-    const html = pages.buyPage(lang, m[1]);
+    const html = pages.buyPage(lang, m[1], url.searchParams.get('mode'));
     return html ? sendHtml(res, 200, html) : sendHtml(res, 404, layout({ lang, title: s.not_found, body: `<h1>${s.not_found}</h1>` }));
   }
   if (method === 'GET' && (m = path.match(/^\/order\/(TS-[A-Z0-9]+)$/))) {
@@ -1952,13 +1971,15 @@ async function handle(req, res) {
 
     // First-month-free products (Yalla Nubaria shop / captain): one free month per phone or email.
     const phoneKey = String(body.phone || '').replace(/\D/g, '').slice(0, 20);
+    const wantsFree = body.free !== false;
     let freeMonth = false;
     if (product.firstMonthFree) {
       const already = Object.values(store.state.orders).some((o) =>
         o && o.product && o.product.group === product.group && o.freeMonth &&
         ((phoneKey && o.phoneKey && o.phoneKey === phoneKey) ||
           (email && o.customer && String(o.customer.email || '').toLowerCase() === email.toLowerCase())));
-      freeMonth = !already;
+      if (wantsFree && already) return sendJson(res, 409, { ok: false, error: 'needs_payment', amount: product.price });
+      freeMonth = wantsFree;
     }
     const amount = freeMonth ? 0 : product.price;
 
