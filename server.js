@@ -242,6 +242,46 @@ const FREE = {
   }
 };
 
+const CUSTOMER = {
+  slug: 'yalla-customer',
+  group: 'yalla-customer',
+  color: '#DB2777',
+  prefix: 'YZ',
+  price: 0,
+  validity: 'none',
+  free: true,
+  autoSignup: true,
+  kind: 'customer',
+  ar: {
+    name: 'حساب الزبون',
+    tag: 'مجانًا — تسجيل فوري من غير كود',
+    summary: 'حساب زبون في يلا نوبارية: تكتب بياناتك وحسابك يشتغل في نفس اللحظة، من غير دفع ومن غير كود.',
+    description:
+      'حساب الزبون هو الحساب اللي بتطلب بيه من محلات مدينة النوبارية. التسجيل مجاني بالكامل: تكتب اسمك وإيميلك ورقم موبايلك، وحسابك يتفعّل فورًا. مفيش تحويل فودافون كاش، مفيش صورة إيصال، مفيش كود تفعيل، ومفيش انتظار لموافقة من حد.',
+    features: [
+      'تسجيل فوري — الحساب يشتغل في نفس اللحظة',
+      'من غير أي دفع ومن غير صورة إيصال',
+      'من غير كود تفعيل ومن غير انتظار موافقة',
+      'تطلب من محلات المدينة والدفع كاش عند الاستلام'
+    ],
+    plan: 'مجانًا'
+  },
+  en: {
+    name: 'Customer account',
+    tag: 'Free — instant signup, no code',
+    summary: 'A Yalla Nubaria customer account: enter your details and the account works immediately, with no payment and no code.',
+    description:
+      'The customer account is the account you order from Nubaria city shops with. Signup is completely free: enter your name, email and mobile number and the account is active right away. No Vodafone Cash transfer, no receipt photo, no activation code, and no waiting for approval.',
+    features: [
+      'Instant signup — the account works the same moment',
+      'No payment and no receipt',
+      'No activation code and no waiting for approval',
+      'Order from city shops, pay cash on delivery'
+    ],
+    plan: 'Free'
+  }
+};
+
 const PRODUCTS = [];
 for (const base of BASE) {
   for (const plan of base.plans) {
@@ -261,6 +301,7 @@ for (const base of BASE) {
   }
 }
 PRODUCTS.push(FREE);
+PRODUCTS.push(CUSTOMER);
 
 function bySlug(slug) {
   return PRODUCTS.find((p) => p.slug === slug) || null;
@@ -286,7 +327,7 @@ function validityDays(validity) {
   return null;
 }
 
-module.exports = { PRODUCTS, bySlug, paidProducts, groups, validityDays, SUPPORT_EMAIL, FREE };
+module.exports = { PRODUCTS, bySlug, paidProducts, groups, validityDays, SUPPORT_EMAIL, FREE, CUSTOMER };
 
 })(__m['products'], __m['products'].exports);
 __m['legal'] = { exports: {} };
@@ -458,6 +499,7 @@ function decrypt(b64) {
 
 const state = {
   orders: {},
+  customers: {},
   codes: {},
   audit: [],
   sha: null,
@@ -519,6 +561,7 @@ async function load() {
       state.orders = {};
       state.codes = {};
       state.audit = [];
+      state.customers = {};
       state.loadedAt = new Date().toISOString();
       return state;
     }
@@ -526,6 +569,7 @@ async function load() {
     state.orders = doc.orders || {};
     state.codes = doc.codes || {};
     state.audit = doc.audit || [];
+    state.customers = doc.customers || {};
     state.loadedAt = new Date().toISOString();
     return state;
   }
@@ -535,6 +579,7 @@ async function load() {
       state.orders = {};
       state.codes = {};
       state.audit = [];
+      state.customers = {};
       state.loadedAt = new Date().toISOString();
       return state;
     }
@@ -542,6 +587,7 @@ async function load() {
     state.orders = doc.orders || {};
     state.codes = doc.codes || {};
     state.audit = doc.audit || [];
+    state.customers = doc.customers || {};
     state.loadedAt = new Date().toISOString();
     return state;
   }
@@ -558,6 +604,7 @@ async function load() {
   state.orders = doc.orders || {};
   state.codes = doc.codes || {};
   state.audit = doc.audit || [];
+    state.customers = doc.customers || {};
   state.sha = file.sha;
   state.loadedAt = new Date().toISOString();
   return state;
@@ -567,7 +614,7 @@ let chain = Promise.resolve();
 
 function persist() {
   chain = chain.then(async () => {
-    const doc = { v: 1, orders: state.orders, codes: state.codes, audit: state.audit.slice(-2000) };
+    const doc = { v: 1, orders: state.orders, codes: state.codes, customers: state.customers, audit: state.audit.slice(-2000) };
     const enc = encrypt(JSON.stringify(doc));
     const payload = Buffer.from(enc, 'utf8').toString('base64');
     if (redisMode()) {
@@ -1236,7 +1283,7 @@ function homePage(lang, theme) {
       const skus = g.skus
         .map(
           (p) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)">
-            <span style="font-size:14px;color:#C6D0E2">${esc((p[lang] || p.ar).plan)}</span>
+            <span style="font-size:14px;color:var(--muted)">${esc((p[lang] || p.ar).plan)}</span>
             <span style="font-size:16px;font-weight:700">${money(p.price)} <small style="color:var(--muted);font-weight:500">${s.currency}</small></span>
             <a class="btn" style="padding:7px 14px;font-size:13px" href="/p/${p.slug}?lang=${lang}">${s.buy}</a>
           </div>`
@@ -1252,7 +1299,8 @@ function homePage(lang, theme) {
       </div>`;
     })
     .join('');
-  const free = PRODUCTS.find((p) => p.free);
+  const free = PRODUCTS.find((p) => p.free && !p.autoSignup);
+  const cust = PRODUCTS.find((p) => p.autoSignup);
   const fd = free[lang] || free.ar;
   const freeCard = `<div class="card" style="--c:${free.color || '#F97316'}">
     <div class="bar"></div>
@@ -1261,6 +1309,16 @@ function homePage(lang, theme) {
     <h3>${esc(fd.name)}</h3>
     <p>${esc(fd.summary)}</p>
     <a class="btn ghost" href="/p/${free.slug}?lang=${lang}">${s.free_open}</a>
+  </div>`;
+
+  const cd = cust[lang] || cust.ar;
+  const custCard = `<div class="card" style="--c:${cust.color}">
+    <div class="bar"></div>
+    <div class="chip">${esc((cd.name || ' ').trim().charAt(0))}</div>
+    <div class="tag">${esc(cd.tag)}</div>
+    <h3>${esc(cd.name)}</h3>
+    <p>${esc(cd.summary)}</p>
+    <a class="btn ghost" href="/p/${cust.slug}?lang=${lang}">${lang === 'ar' ? 'سجّل مجانًا' : 'Sign up free'}</a>
   </div>`;
 
   const body = `
@@ -1276,7 +1334,7 @@ function homePage(lang, theme) {
 
   <h2 id="products">${s.products_title}</h2>
   <p class="lead" style="font-size:15px">${s.products_sub}</p>
-  <div class="grid">${cards}${freeCard}</div>
+  <div class="grid">${cards}${custCard}${freeCard}</div>
 
   <h2 id="how">${s.how_title}</h2>
   <div class="steps">
@@ -1300,6 +1358,11 @@ function productPage(lang, slug, theme) {
   if (!p) return null;
   const d = p[lang] || p.ar;
   const siblings = PRODUCTS.filter((x) => x.group && x.group === p.group && x.slug !== p.slug);
+  const family = p.slug.indexOf('yalla') === 0
+    ? PRODUCTS.filter((x) => x.slug !== p.slug && ['yalla-nubaria', 'yalla-shop-monthly', 'yalla-captain-monthly', 'yalla-customer'].indexOf(x.slug) !== -1)
+        .map((x) => `<a class="pill" href="/p/${x.slug}?lang=${lang}">${esc((x[lang] || x.ar).name)}</a>`)
+        .join(' ')
+    : '';
   const alt = siblings
     .map((x) => `<a class="pill" href="/p/${x.slug}?lang=${lang}">${esc((x[lang] || x.ar).plan)} — ${money(x.price)} ${s.currency}</a>`)
     .join(' ');
@@ -1314,25 +1377,109 @@ function productPage(lang, slug, theme) {
     <div class="kv">
       <div>${lang === 'ar' ? 'السعر' : 'Price'}</div><div class="price">${priceLine(p, lang)}</div>
       <div>${lang === 'ar' ? 'الباقة' : 'Plan'}</div><div>${esc(d.plan || '')}</div>
-      <div>${lang === 'ar' ? 'التسليم' : 'Delivery'}</div><div>${lang === 'ar' ? 'كود تفعيل على إيميلك بعد تأكيد التحويل' : 'Activation code by email after the transfer is confirmed'}</div>
-      <div>${lang === 'ar' ? 'صلاحية الكود' : 'Code validity'}</div><div>${p.validity === 'month' ? (lang === 'ar' ? '30 يوم من التفعيل' : '30 days from activation') : p.validity === 'year' ? (lang === 'ar' ? '365 يوم من التفعيل' : '365 days from activation') : (lang === 'ar' ? 'مجانًا' : 'free')}</div>
+      <div>${lang === 'ar' ? 'التسليم' : 'Delivery'}</div><div>${p.autoSignup ? (lang === 'ar' ? 'تسجيل فوري — الحساب يتفعّل في نفس اللحظة' : 'Instant — the account is active the same moment') : (lang === 'ar' ? 'كود تفعيل على إيميلك بعد تأكيد التحويل' : 'Activation code by email after the transfer is confirmed')}</div>
+      <div>${lang === 'ar' ? 'صلاحية الكود' : 'Code validity'}</div><div>${p.autoSignup ? (lang === 'ar' ? 'مفيش كود — مفيش تاريخ انتهاء' : 'No code — no expiry') : p.validity === 'month' ? (lang === 'ar' ? '30 يوم من التفعيل' : '30 days from activation') : p.validity === 'year' ? (lang === 'ar' ? '365 يوم من التفعيل' : '365 days from activation') : (lang === 'ar' ? 'مجانًا' : 'free')}</div>
     </div>
     <p style="margin-top:16px">${esc(d.description)}</p>
     <ul style="color:var(--txt);font-size:14.5px;line-height:1.95">${d.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
-    ${p.free
+    ${p.autoSignup
+      ? `<a class="btn" href="/buy/${p.slug}?lang=${lang}">${lang === 'ar' ? 'سجّل حسابك مجانًا' : 'Sign up free'}</a>
+    <div class="note" style="margin-top:14px"><strong>${lang === 'ar' ? 'من غير كود ومن غير انتظار:' : 'No code, no waiting:'}</strong> ${lang === 'ar' ? 'حساب الزبون مجاني، وبيتفعّل أول ما تسجّل. مش هيوصلك كود على الإيميل، ومفيش موافقة من حد تستناها.' : 'the customer account is free and activates the moment you sign up. No code arrives by email and there is no approval to wait for.'}</div>`
+      : p.free
       ? `<div class="note">${lang === 'ar' ? 'دي صفحة تعريف مجانية، مش منتج للبيع.' : 'This is a free intro page, not a product for sale.'}</div>`
       : `<a class="btn" href="/buy/${p.slug}?lang=${lang}">${s.buy} — ${money(p.price)} ${s.currency}</a>`}
     ${alt ? `<div style="margin-top:16px"><span class="hint">${lang === 'ar' ? 'باقات تانية:' : 'Other plans:'}</span> ${alt}</div>` : ''}
+    ${family ? `<div style="margin-top:16px"><span class="hint">${lang === 'ar' ? 'حسابات يلا نوبارية:' : 'Yalla Nubaria accounts:'}</span> ${family}</div>` : ''}
   </div>
   <p class="hint"><a href="/?lang=${lang}">${s.back_products}</a></p>`;
   return layout({ lang, title: d.name, body, theme });
+}
+
+/* ---------------- free customer account: instant signup, no code ---------------- */
+function signupPage(lang, p) {
+  const s = t(lang);
+  const d = p[lang] || p.ar;
+  const strings = {
+    err_email: s.err_email,
+    err_generic: s.err_generic,
+    sending: s.sending,
+    submit: lang === 'ar' ? 'سجّل دلوقتي — مجانًا' : 'Sign up now — free'
+  };
+  const body = `
+  <h1 style="margin-bottom:4px">${lang === 'ar' ? 'تسجيل حساب الزبون' : 'Customer account signup'}</h1>
+  <p class="lead" style="font-size:15px">${esc(d.name)} — ${lang === 'ar' ? 'مجانًا، والتسجيل بيكمل في نفس اللحظة.' : 'free, and signup completes the same moment.'}</p>
+
+  <div class="panel" style="border-color:rgba(16,185,129,.45)">
+    <strong>${lang === 'ar' ? 'مفيش كود ومفيش انتظار' : 'No code and no waiting'}</strong>
+    <p class="hint" style="margin:8px 0 0">${lang === 'ar'
+      ? 'حساب الزبون مجاني بالكامل، فمش محتاج تحوّل أي مبلغ ولا ترفع صورة إيصال. أول ما تدوس «سجّل دلوقتي» الحساب يبقى شغّال. مش هيوصلك كود تفعيل على الإيميل، ومفيش موافقة من حد تستناها.'
+      : 'The customer account is completely free, so there is no transfer and no receipt. The account is live as soon as you press sign up. No activation code arrives by email, and there is no approval to wait for.'}</p>
+  </div>
+
+  <div class="panel" id="formpanel">
+    <label for="email">${s.email} <span class="hint">(${s.required})</span></label>
+    <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+    <label for="name">${s.name}</label>
+    <input id="name" type="text" autocomplete="name">
+    <label for="phone">${s.phone}</label>
+    <input id="phone" type="tel" inputmode="tel" autocomplete="tel">
+    <div id="err" class="err" style="display:none;margin-top:14px"></div>
+    <div style="margin-top:18px">
+      <button class="btn" type="button" id="submitbtn">${strings.submit}</button>
+      <span class="hint" style="margin-inline-start:10px">${s.agree} <a href="/terms?lang=${lang}">${s.nav_terms}</a></span>
+    </div>
+  </div>
+
+  <script>
+  const S = ${JSON.stringify({ product: p.slug, lang, strings })};
+  const $ = (id) => document.getElementById(id);
+  function showErr(msg) { const e = $('err'); e.textContent = msg; e.style.display = 'block'; }
+  $('submitbtn').addEventListener('click', async () => {
+    const email = $('email').value.trim();
+    if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) return showErr(S.strings.err_email);
+    $('err').style.display = 'none';
+    const btn = $('submitbtn');
+    btn.disabled = true; btn.textContent = S.strings.sending;
+    try {
+      const r = await fetch('/api/signup', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ product: S.product, email, name: $('name').value.trim(), phone: $('phone').value.trim(), lang: S.lang })
+      });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error((j && j.error) || 'failed');
+      const c = j.customer || {};
+      const ar = S.lang === 'ar';
+      $('formpanel').innerHTML =
+        '<div style="background:#ECFDF5;border:1px solid rgba(16,185,129,.45);border-radius:12px;padding:12px 14px;margin-bottom:6px">' +
+          '<strong>' + (ar ? 'حسابك اتفعّل' : 'Your account is active') + '</strong>' +
+        '</div>' +
+        '<div class="kv" style="margin-top:10px">' +
+          '<div>' + (ar ? 'رقم الحساب' : 'Account number') + '</div><div style="direction:ltr">' + (c.id || '') + '</div>' +
+          '<div>' + (ar ? 'الإيميل' : 'Email') + '</div><div style="direction:ltr">' + (c.email || '') + '</div>' +
+          '<div>' + (ar ? 'الحالة' : 'Status') + '</div><div>' + (ar ? 'مفعّل' : 'Active') + '</div>' +
+        '</div>' +
+        '<p class="hint" style="margin-top:14px">' + (ar
+          ? 'مفيش كود ومفيش إيميل جاي: الحساب مجاني وشغّال دلوقتي، وبياناتك مسجّلة عندنا. مش محتاج تعمل أي حاجة تانية.'
+          : 'No code and no email coming: the account is free and live now, and your details are on file. Nothing else to do.') + '</p>' +
+        '<p style="margin-top:14px"><a class="btn ghost" href="/?lang=' + S.lang + '">' + (ar ? 'رجوع للمنتجات' : 'Back to products') + '</a></p>';
+    } catch (e) {
+      btn.disabled = false; btn.textContent = S.strings.submit;
+      showErr(e.message === 'too_many'
+        ? (S.lang === 'ar' ? 'محاولات كتير من نفس الجهاز، جرّب تاني بعد شوية.' : 'Too many attempts from this device, try again in a little while.')
+        : S.strings.err_generic);
+    }
+  });
+  </script>`;
+  return layout({ lang, title: d.name, body });
 }
 
 /* ---------------- buy / checkout ---------------- */
 function buyPage(lang, slug, rawMode) {
   const s = t(lang);
   const p = bySlug(slug);
-  if (!p || p.free) return null;
+  if (!p) return null;
+  if (p.autoSignup) return signupPage(lang, p);
+  if (p.free) return null;
   const d = p[lang] || p.ar;
   const firstFree = Boolean(p.firstMonthFree);
   const mode = firstFree ? (rawMode === 'paid' ? 'paid' : 'free') : 'paid';
@@ -1680,13 +1827,38 @@ function listPage(lang, orders, filter) {
   const body = `
   <div style="display:flex;align-items:center;gap:14px;margin-top:24px;flex-wrap:wrap">
     <h1 style="margin:0">Orders</h1>
-    <div style="margin-inline-start:auto">${tabs}</div>
+    <div style="margin-inline-start:auto">${tabs} <a class="pill" href="/admin/customers">customer accounts</a></div>
     <a class="btn ghost" href="/admin/logout">Sign out</a>
   </div>
   <div class="panel">
     ${orders.length ? `<table><thead><tr><th>Order</th><th>Created (Cairo)</th><th>Product</th><th>Amount</th><th>Customer</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="hint">No orders in this view.</p>'}
   </div>`;
   return layout({ lang, title: 'Orders', body });
+}
+
+
+function customersPage(lang, list) {
+  const rows = list
+    .map((c) => `<tr>
+      <td style="direction:ltr">${esc(c.id)}</td>
+      <td>${esc(cairo(c.createdAt))}</td>
+      <td>${esc(c.name || '—')}</td>
+      <td style="direction:ltr">${esc(c.email || '—')}</td>
+      <td style="direction:ltr">${esc(c.phone || '—')}</td>
+      <td><span class="pill approved">${esc(c.status || 'active')}</span></td>
+    </tr>`)
+    .join('');
+  const body = `
+  <div style="display:flex;align-items:center;gap:14px;margin-top:24px;flex-wrap:wrap">
+    <h1 style="margin:0">Customer accounts</h1>
+    <div style="margin-inline-start:auto"><a class="pill" href="/admin">orders</a></div>
+    <a class="btn ghost" href="/admin/logout">Sign out</a>
+  </div>
+  <p class="hint">Free Yalla Nubaria customer accounts sign themselves up: no payment, no code, no confirmation. This list is for the record only.</p>
+  <div class="panel">
+    ${list.length ? `<table><thead><tr><th>Account</th><th>Signed up (Cairo)</th><th>Name</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="hint">No customer accounts yet.</p>'}
+  </div>`;
+  return layout({ lang, title: 'Customer accounts', body });
 }
 
 function detailPage(lang, o, audit, notice) {
@@ -1738,7 +1910,7 @@ function detailPage(lang, o, audit, notice) {
   return layout({ lang, title: o.id, body });
 }
 
-module.exports = { loginPage, listPage, detailPage, cairo };
+module.exports = { loginPage, listPage, detailPage, customersPage, cairo };
 
 })(__m['admin'], __m['admin'].exports);
 const http = require('http');
@@ -2008,6 +2180,7 @@ async function handle(req, res) {
       store_loaded: Boolean(store.state.loadedAt),
       orders: Object.keys(store.state.orders).length,
       codes: Object.keys(store.state.codes).length,
+      customers: Object.keys(store.state.customers || {}).length,
       email: mailer.provider() || 'not_configured',
       saves: store.state.saves,
       last_error: store.state.lastError
@@ -2052,6 +2225,52 @@ async function handle(req, res) {
   }
 
   /* ------------------------- customer API ------------------------- */
+  /* free customer account: instant signup. No order, no code, no email, no admin step.
+     Only products flagged autoSignup can land here, and this path never writes an order,
+     so a free signup can never be turned into a paid order or an activation code. */
+  if (method === 'POST' && path === '/api/signup') {
+    const ip = clientIp(req);
+    if (rateLimited('signup:' + ip, 20, 60 * 60 * 1000)) return sendJson(res, 429, { ok: false, error: 'too_many' });
+    let body;
+    try {
+      body = await readJson(req);
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, error: 'bad_body' });
+    }
+    const product = bySlug(String(body.product || ''));
+    if (!product || !product.autoSignup || !product.free) return sendJson(res, 400, { ok: false, error: 'bad_product' });
+    const email = String(body.email || '').trim().slice(0, 200);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return sendJson(res, 400, { ok: false, error: 'bad_email' });
+    const name = String(body.name || '').trim().slice(0, 120);
+    const phone = String(body.phone || '').trim().slice(0, 40);
+    const phoneKey = phone.replace(/\D/g, '').slice(0, 20);
+    if (!store.state.customers) store.state.customers = {};
+    const existing = Object.values(store.state.customers).find((c) =>
+      c && (String(c.email || '').toLowerCase() === email.toLowerCase() || (phoneKey && c.phoneKey && c.phoneKey === phoneKey)));
+    if (existing) {
+      return sendJson(res, 200, { ok: true, already: true, customer: { id: existing.id, email: existing.email, name: existing.name, createdAt: existing.createdAt } });
+    }
+    let id = 'YZ-' + newOrderId().slice(3);
+    while (store.state.customers[id]) id = 'YZ-' + newOrderId().slice(3);
+    const customer = {
+      id,
+      createdAt: new Date().toISOString(),
+      status: 'active',
+      product: product.slug,
+      email,
+      name,
+      phone,
+      phoneKey,
+      lang: body.lang === 'en' ? 'en' : 'ar',
+      ip,
+      source: 'instant-signup'
+    };
+    store.state.customers[id] = customer;
+    await store.persist();
+    await store.audit({ actor: 'customer', action: 'customer.registered', orderId: id, detail: `${product.slug} instant signup, no code, no payment`, ip });
+    return sendJson(res, 200, { ok: true, customer: { id, email, name, createdAt: customer.createdAt } });
+  }
+
   if (method === 'POST' && path === '/api/orders') {
     const ip = clientIp(req);
     if (rateLimited('order:' + ip, 12, 60 * 60 * 1000)) return sendJson(res, 429, { ok: false, error: 'too_many' });
@@ -2168,6 +2387,11 @@ async function handle(req, res) {
 
   /* ------------------------- admin UI ------------------------- */
   const isAdmin = sessionValid(cookies(req).admin);
+  if (path === '/admin/customers' && method === 'GET') {
+    if (!isAdmin) return sendHtml(res, 200, adminui.loginPage(lang, null));
+    const list = Object.values(store.state.customers || {}).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    return sendHtml(res, 200, adminui.customersPage(lang, list));
+  }
   if (path === '/admin' && method === 'GET') {
     if (!isAdmin) return sendHtml(res, 200, adminui.loginPage(lang, null));
     const filter = url.searchParams.get('status') || 'pending';
@@ -2269,6 +2493,10 @@ async function handle(req, res) {
         return sendJson(res, 200, { ok: true, order: publicOrder(order) });
       }
       return sendJson(res, 200, { ok: true, order: publicOrder(order), decidedBy: order.decidedBy || null, decidedAt: order.decidedAt || null });
+    }
+    if (method === 'GET' && path === '/api/admin/customers') {
+      const list = Object.values(store.state.customers || {}).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 200);
+      return sendJson(res, 200, { ok: true, count: list.length, customers: list.map((c) => ({ id: c.id, createdAt: c.createdAt, status: c.status, product: c.product, email: c.email, name: c.name, phone: c.phone })) });
     }
     if (method === 'GET' && path === '/api/admin/audit') {
       const limit = Math.min(Number(url.searchParams.get('limit') || 50), 500);
