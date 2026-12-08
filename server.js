@@ -141,6 +141,70 @@ const BASE = [
       { plan: 'monthly', price: 249, validity: 'month', ar: 'شهري', en: 'Monthly' },
       { plan: 'yearly', price: 2490, validity: 'year', ar: 'سنوي', en: 'Yearly' }
     ]
+  },
+  {
+    key: 'yalla-shop',
+    prefix: 'YS',
+    firstMonthFree: true,
+    ar: {
+      name: 'يلا نوبارية — حساب محل',
+      tag: 'اشتراك شهري',
+      summary: 'محلك يظهر في تطبيق يلا نوبارية ويستقبل أوردرات من أهل المدينة. أول شهر مجاني.',
+      description:
+        'حساب المحل في تطبيق يلا نوبارية: محلك بيظهر في التطبيق بمنتجاتك وأسعارك ومواعيدك، والأوردرات بتوصلك، والكابتن بيستلمها ويوصلها للزبون. الدفع كاش عند الاستلام. أول شهر مجاني، وبعد كده 100 ج.م في الشهر.',
+      features: [
+        'محلك ظاهر لكل أهل المدينة',
+        'أوردرات بتوصلك مباشرة',
+        'أول شهر مجاني، وبعدها 100 ج.م شهريًا'
+      ]
+    },
+    en: {
+      name: 'Yalla Nubaria — Shop account',
+      tag: 'Monthly subscription',
+      summary: 'Put your shop inside the Yalla Nubaria app and receive orders from the city. First month free.',
+      description:
+        'A shop account in the Yalla Nubaria app: your shop appears with your products, prices and opening hours, orders reach you, and a captain picks them up and delivers them. Cash on delivery. The first month is free, then 100 EGP per month.',
+      features: [
+        'Your shop in front of the whole city',
+        'Orders reach you directly',
+        'First month free, then 100 EGP a month'
+      ]
+    },
+    plans: [
+      { plan: 'monthly', price: 100, validity: 'month', ar: 'شهري', en: 'Monthly' }
+    ]
+  },
+  {
+    key: 'yalla-captain',
+    prefix: 'YC',
+    firstMonthFree: true,
+    ar: {
+      name: 'يلا نوبارية — حساب كابتن',
+      tag: 'اشتراك شهري',
+      summary: 'حساب الكابتن في تطبيق يلا نوبارية: تستقبل أوردرات من محلات المدينة وتوصّلها. أول شهر مجاني.',
+      description:
+        'حساب الكابتن في تطبيق يلا نوبارية: الأوردرات الجاهزة من المحلات بتوصلك، تستلمها وتوصلها للزبون وتحصّل كاش عند الاستلام. أول شهر مجاني، وبعد كده 100 ج.م في الشهر.',
+      features: [
+        'أوردرات من محلات المدينة',
+        'توصيل وتحصيل كاش عند الاستلام',
+        'أول شهر مجاني، وبعدها 100 ج.م شهريًا'
+      ]
+    },
+    en: {
+      name: 'Yalla Nubaria — Captain account',
+      tag: 'Monthly subscription',
+      summary: 'The captain account in Yalla Nubaria: take orders from city shops and deliver them. First month free.',
+      description:
+        'A captain account in the Yalla Nubaria app: ready orders from shops reach you, you pick them up, deliver them and collect cash on delivery. The first month is free, then 100 EGP per month.',
+      features: [
+        'Orders from city shops',
+        'Deliver and collect cash on delivery',
+        'First month free, then 100 EGP a month'
+      ]
+    },
+    plans: [
+      { plan: 'monthly', price: 100, validity: 'month', ar: 'شهري', en: 'Monthly' }
+    ]
   }
 ];
 
@@ -180,6 +244,7 @@ for (const base of BASE) {
       prefix: base.prefix,
       price: plan.price,
       validity: plan.validity,
+      firstMonthFree: Boolean(base.firstMonthFree),
       kind: 'subscription',
       plan: plan.plan,
       ar: { ...base.ar, plan: plan.ar },
@@ -1173,6 +1238,15 @@ function buyPage(lang, slug) {
   const p = bySlug(slug);
   if (!p || p.free) return null;
   const d = p[lang] || p.ar;
+  const firstFree = Boolean(p.firstMonthFree);
+  const freeNote = firstFree
+    ? `<div class="panel" style="margin-top:14px;border-color:rgba(16,185,129,.45)">
+    <strong>${lang === 'ar' ? 'أول شهر مجاني' : 'First month free'}</strong>
+    <p class="hint" style="margin:8px 0 0">${lang === 'ar'
+      ? 'لو ده أول شهر ليك كمحل أو كابتن، مش هتحوّل أي مبلغ: ابعت الطلب من غير صورة إيصال، وبعد المراجعة هيوصلك كود 30 يوم على إيميلك. من الشهر التاني الاشتراك 100 ج.م شهريًا.'
+      : 'If this is your first month as a shop or captain you transfer nothing: send the order without a receipt and a 30-day code reaches your email after review. From the second month the subscription is 100 EGP per month.'}</p>
+  </div>`
+    : '';
   const body = `
   <h1 style="margin-bottom:4px">${s.order_title}</h1>
   <p class="lead" style="font-size:15px">${esc(d.name)} — ${s.order_sub}</p>
@@ -1191,6 +1265,7 @@ function buyPage(lang, slug) {
       <button class="btn ghost" type="button" id="copybtn" data-copy="${esc(VODAFONE)}">${s.copy}</button>
     </div>
     <p class="hint" style="margin-top:10px">${s.step1_note}</p>
+    ${freeNote}
 
     <h2>${s.step2}</h2>
     <label for="email">${s.email} <span class="hint">(${s.required})</span></label>
@@ -1201,7 +1276,7 @@ function buyPage(lang, slug) {
     <label for="phone">${s.phone}</label>
     <input id="phone" type="tel" inputmode="tel" autocomplete="tel">
 
-    <h2>${s.step3}</h2>
+    <h2>${s.step3}${firstFree ? ` <span class="hint">(${lang === 'ar' ? 'اختياري في أول شهر' : 'optional in the first month'})</span>` : ''}</h2>
     <input id="file" type="file" accept="image/png,image/jpeg,image/webp" style="display:none">
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
       <button class="btn ghost" type="button" id="choosebtn">${s.choose_file}</button>
@@ -1216,7 +1291,7 @@ function buyPage(lang, slug) {
   </div>
 
   <script>
-  const S = ${JSON.stringify({ product: p.slug, lang, amount: p.price, strings: { err_email: s.err_email, err_receipt: s.err_receipt, err_generic: s.err_generic, sending: s.sending, submit: s.submit, copied: s.copied, copy: s.copy } })};
+  const S = ${JSON.stringify({ product: p.slug, lang, amount: p.price, firstFree, strings: { err_email: s.err_email, err_receipt: s.err_receipt, err_generic: s.err_generic, sending: s.sending, submit: s.submit, copied: s.copied, copy: s.copy } })};
   let receiptData = null;
   const $ = (id) => document.getElementById(id);
   $('copybtn').addEventListener('click', async () => {
@@ -1254,13 +1329,13 @@ function buyPage(lang, slug) {
   $('submitbtn').addEventListener('click', async () => {
     const email = $('email').value.trim();
     if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) return showErr(S.strings.err_email);
-    if (!receiptData) return showErr(S.strings.err_receipt);
+    if (!receiptData && !S.firstFree) return showErr(S.strings.err_receipt);
     $('err').style.display = 'none';
     $('submitbtn').disabled = true; $('submitbtn').textContent = S.strings.sending;
     try {
       const r = await fetch('/api/orders', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product: S.product, email, name: $('name').value.trim(), phone: $('phone').value.trim(), receipt: receiptData, lang: S.lang })
+        body: JSON.stringify({ product: S.product, email, name: $('name').value.trim(), phone: $('phone').value.trim(), receipt: receiptData || '', lang: S.lang })
       });
       const j = await r.json();
       if (!r.ok || !j.ok) throw new Error(j.error || 'failed');
@@ -1775,6 +1850,7 @@ function publicOrder(order) {
     status: order.status,
     createdAt: order.createdAt,
     amount: order.amount,
+    freeMonth: Boolean(order.freeMonth),
     currency: 'EGP',
     product: { slug: order.product.slug, name: order.product.nameAr, nameEn: order.product.nameEn, plan: order.product.plan },
     customer: { email: order.customer.email, name: order.customer.name },
@@ -1873,12 +1949,30 @@ async function handle(req, res) {
     if (!product || product.free) return sendJson(res, 400, { ok: false, error: 'bad_product' });
     const email = String(body.email || '').trim().slice(0, 200);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return sendJson(res, 400, { ok: false, error: 'bad_email' });
+
+    // First-month-free products (Yalla Nubaria shop / captain): one free month per phone or email.
+    const phoneKey = String(body.phone || '').replace(/\D/g, '').slice(0, 20);
+    let freeMonth = false;
+    if (product.firstMonthFree) {
+      const already = Object.values(store.state.orders).some((o) =>
+        o && o.product && o.product.group === product.group && o.freeMonth &&
+        ((phoneKey && o.phoneKey && o.phoneKey === phoneKey) ||
+          (email && o.customer && String(o.customer.email || '').toLowerCase() === email.toLowerCase())));
+      freeMonth = !already;
+    }
+    const amount = freeMonth ? 0 : product.price;
+
     const receipt = String(body.receipt || '');
-    const rm = receipt.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
-    if (!rm) return sendJson(res, 400, { ok: false, error: 'bad_receipt' });
-    const dataB64 = rm[2];
-    const bytes = Buffer.from(dataB64, 'base64');
-    if (!bytes.length || bytes.length > MAX_RECEIPT_BYTES) return sendJson(res, 400, { ok: false, error: 'receipt_too_large' });
+    let rm = null;
+    let dataB64 = '';
+    let bytes = Buffer.alloc(0);
+    if (amount > 0 || receipt) {
+      rm = receipt.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+      if (!rm) return sendJson(res, 400, { ok: false, error: 'bad_receipt' });
+      dataB64 = rm[2];
+      bytes = Buffer.from(dataB64, 'base64');
+      if (!bytes.length || bytes.length > MAX_RECEIPT_BYTES) return sendJson(res, 400, { ok: false, error: 'receipt_too_large' });
+    }
 
     let id = newOrderId();
     while (store.state.orders[id]) id = newOrderId();
@@ -1887,10 +1981,13 @@ async function handle(req, res) {
       token: crypto.randomBytes(16).toString('hex'),
       createdAt: new Date().toISOString(),
       status: 'pending',
-      amount: product.price,
+      amount,
+      freeMonth,
+      phoneKey,
       currency: 'EGP',
       product: {
         slug: product.slug,
+        group: product.group,
         nameAr: product.ar.name,
         nameEn: product.en.name,
         plan: product.ar.plan || '',
@@ -1898,23 +1995,25 @@ async function handle(req, res) {
         validity: product.validity
       },
       customer: { email, name: String(body.name || '').trim().slice(0, 120), phone: String(body.phone || '').trim().slice(0, 40) },
-      receipt: { mime: rm[1], size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') },
+      receipt: bytes.length ? { mime: rm[1], size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') } : null,
       lang: body.lang === 'en' ? 'en' : 'ar',
       ip,
       code: null,
       email: null
     };
-    try {
-      await store.putReceipt(id, dataB64);
-    } catch (e) {
-      console.error('[order] receipt store failed', String(e.message || e));
-      return sendJson(res, 503, { ok: false, error: 'storage' });
+    if (bytes.length) {
+      try {
+        await store.putReceipt(id, dataB64);
+      } catch (e) {
+        console.error('[order] receipt store failed', String(e.message || e));
+        return sendJson(res, 503, { ok: false, error: 'storage' });
+      }
     }
     store.state.orders[id] = order;
     await store.persist();
     const notified = await notifyAdmin(order, req);
     order.adminNotify = { status: notified.ok ? 'sent' : notified.error, provider: notified.provider || null, at: new Date().toISOString() };
-    await store.audit({ actor: 'customer', action: 'order.created', orderId: id, detail: `${product.slug} ${product.price} EGP, receipt ${bytes.length}B, admin mail ${order.adminNotify.status}`, ip });
+    await store.audit({ actor: 'customer', action: 'order.created', orderId: id, detail: `${product.slug} ${amount} EGP${freeMonth ? ' (first month free)' : ''}, receipt ${bytes.length}B, admin mail ${order.adminNotify.status}`, ip });
     return sendJson(res, 200, { ok: true, order: { id, token: order.token } });
   }
 
