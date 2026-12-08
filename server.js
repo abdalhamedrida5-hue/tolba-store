@@ -1276,7 +1276,7 @@ function buyPage(lang, slug, rawMode) {
     </div>
     <p class="hint" style="margin-top:10px">${s.step1_note}</p>`}
 
-    <h2>${s.step2}</h2>
+    <h2>${isFree ? (lang === 'ar' ? '١) بياناتك' : '1) Your details') : s.step2}</h2>
     <label for="email">${s.email} <span class="hint">(${s.required})</span></label>
     <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
     <p class="hint">${s.email_hint}</p>
