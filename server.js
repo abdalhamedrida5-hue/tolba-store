@@ -1299,7 +1299,7 @@ function productPage(lang, slug, theme) {
       <div>${lang === 'ar' ? 'صلاحية الكود' : 'Code validity'}</div><div>${p.validity === 'month' ? (lang === 'ar' ? '30 يوم من التفعيل' : '30 days from activation') : p.validity === 'year' ? (lang === 'ar' ? '365 يوم من التفعيل' : '365 days from activation') : (lang === 'ar' ? 'مجانًا' : 'free')}</div>
     </div>
     <p style="margin-top:16px">${esc(d.description)}</p>
-    <ul style="color:#C6D0E2">${d.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+    <ul style="color:var(--txt);font-size:14.5px;line-height:1.95">${d.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
     ${p.free
       ? `<div class="note">${lang === 'ar' ? 'دي صفحة تعريف مجانية، مش منتج للبيع.' : 'This is a free intro page, not a product for sale.'}</div>`
       : `<a class="btn" href="/buy/${p.slug}?lang=${lang}">${s.buy} — ${money(p.price)} ${s.currency}</a>`}
