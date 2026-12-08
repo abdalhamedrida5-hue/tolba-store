@@ -1142,6 +1142,25 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
 .logo-sheet{display:flex;flex-direction:column;gap:26px;align-items:center;justify-content:center;min-height:320px;background:#fff;border:1px solid var(--line);border-radius:20px;margin:26px 0;box-shadow:var(--shadow)}
 .logo-sheet .big{display:flex;align-items:center;gap:16px}
 .logo-sheet .big .wm{font-size:30px}
+@media(max-width:700px){
+header.top .wrap{height:auto;flex-wrap:wrap;gap:8px 12px;padding:10px 14px;align-items:center}
+.brand{order:1}
+.langbtn{order:2;margin-inline-start:auto;flex:0 0 auto}
+nav.main{order:3;width:100%;margin-inline-start:0;flex-wrap:wrap;gap:6px 14px;justify-content:flex-start}
+nav.main a{font-size:13.5px}
+.brand .wm{font-size:16.5px}
+.hero{margin:16px 0 10px}
+.phero{margin:16px 0 10px}
+}
+@media(max-width:420px){
+.wrap{padding:0 14px}
+header.top .wrap{padding:10px 12px}
+.hero .cta .btn{width:100%}
+.kv{grid-template-columns:104px 1fr}
+nav.main{gap:6px 12px}
+nav.main a{font-size:13px}
+.brand .wm{font-size:15.5px}
+}
 @media(max-width:620px){h1{font-size:26px}.kv{grid-template-columns:120px 1fr}.walletbox .num{font-size:22px}.hero{padding:30px 20px}.phero{padding:24px 18px}}
 `;
 
@@ -1174,8 +1193,8 @@ function layout({ lang, title, body, admin = false, head = '', theme = 'a' }) {
     <a href="/terms?lang=${lang}">${s.nav_terms}</a>
     <a href="/refund?lang=${lang}">${s.nav_refund}</a>
     <a href="/redeem?lang=${lang}">${s.nav_redeem}</a>
-    <a class="langbtn" href="/lang/${s.other}?next=${encodeURIComponent('/')}">${s.otherName}</a>
   </nav>
+  <a class="langbtn" href="/lang/${s.other}?next=${encodeURIComponent('/')}">${s.otherName}</a>
 </div></header>
 <main class="wrap">${body}</main>
 <footer><div class="wrap">
