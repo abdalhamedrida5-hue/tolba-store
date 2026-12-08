@@ -335,6 +335,27 @@ const GH_REPO = process.env.GH_REPO || 'tolba-store-data';
 const GH_BRANCH = process.env.GH_BRANCH || 'main';
 const STORE_PATH = 'data/store.enc';
 
+// Optional durable store: Upstash Redis REST (used when UPSTASH_URL and UPSTASH_TOKEN are set)
+const UPSTASH_URL = process.env.UPSTASH_URL || '';
+const UPSTASH_TOKEN = process.env.UPSTASH_TOKEN || '';
+const RKEY = 'tolba:store';
+const rkeyReceipt = (id) => 'tolba:receipt:' + id;
+
+function redisMode() {
+  return Boolean(UPSTASH_URL && UPSTASH_TOKEN);
+}
+
+async function upCmd(cmd) {
+  const res = await fetch(UPSTASH_URL, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + UPSTASH_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify(cmd)
+  });
+  if (!res.ok) throw new Error('upstash ' + res.status + ' ' + (await res.text()).slice(0, 200));
+  const j = await res.json();
+  return j.result;
+}
+
 function keyBuffer() {
   const raw = process.env.STORE_KEY || '';
   if (/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw, 'hex');
@@ -418,6 +439,22 @@ function localPath(p) {
 }
 
 async function load() {
+  if (redisMode()) {
+    const raw = await upCmd(['GET', RKEY]);
+    if (!raw) {
+      state.orders = {};
+      state.codes = {};
+      state.audit = [];
+      state.loadedAt = new Date().toISOString();
+      return state;
+    }
+    const doc = JSON.parse(decrypt(String(raw)));
+    state.orders = doc.orders || {};
+    state.codes = doc.codes || {};
+    state.audit = doc.audit || [];
+    state.loadedAt = new Date().toISOString();
+    return state;
+  }
   if (localMode()) {
     const f = localPath(STORE_PATH);
     if (!fs.existsSync(f)) {
@@ -459,6 +496,19 @@ function persist() {
     const doc = { v: 1, orders: state.orders, codes: state.codes, audit: state.audit.slice(-2000) };
     const enc = encrypt(JSON.stringify(doc));
     const payload = Buffer.from(enc, 'utf8').toString('base64');
+    if (redisMode()) {
+      try {
+        await upCmd(['SET', RKEY, enc]);
+        state.saves += 1;
+        state.dirty = false;
+        state.lastError = null;
+      } catch (err) {
+        state.lastError = String(err.message || err);
+        state.dirty = true;
+        console.error('[store] redis save failed', state.lastError);
+      }
+      return;
+    }
     if (localMode()) {
       const f = localPath(STORE_PATH);
       fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -498,6 +548,10 @@ function persist() {
 
 async function putReceipt(orderId, dataB64) {
   const enc = encrypt(dataB64);
+  if (redisMode()) {
+    await upCmd(['SET', rkeyReceipt(orderId), enc]);
+    return 'redis';
+  }
   const rel = `receipts/${orderId}.enc`;
   if (localMode()) {
     const f = localPath(rel);
@@ -510,6 +564,10 @@ async function putReceipt(orderId, dataB64) {
 }
 
 async function getReceipt(orderId) {
+  if (redisMode()) {
+    const v = await upCmd(['GET', rkeyReceipt(orderId)]);
+    return v ? decrypt(String(v)) : null;
+  }
   const rel = `receipts/${orderId}.enc`;
   if (localMode()) {
     const f = localPath(rel);
