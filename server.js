@@ -1605,23 +1605,7 @@ function redeemPage(lang) {
 }
 
 
-/* ---------------- logo sheet (preview only) ---------------- */
-function markPage(lang, theme) {
-  const s = t(lang);
-  const m = MARKS[theme] || MARKS.a;
-  const body = `
-  <h1 style="margin-top:26px">Tolba Software — ${theme.toUpperCase()}</h1>
-  <p class="lead">${lang === 'ar' ? 'اللوجو والوردمارك لوحده، عشان تحكم عليه.' : 'The mark and wordmark on their own.'}</p>
-  <div class="logo-sheet">
-    <div class="big">${m.mark.replace('width="34" height="34"', 'width="72" height="72"')}${m.word}</div>
-  </div>
-  <div class="logo-sheet" style="min-height:180px">
-    <div class="big">${m.mark}${m.word}</div>
-  </div>`;
-  return layout({ lang, title: 'Logo', body, theme });
-}
-
-module.exports = { homePage, productPage, buyPage, orderPage, termsPage, refundPage, redeemPage, markPage, money };
+module.exports = { homePage, productPage, buyPage, orderPage, termsPage, refundPage, redeemPage, money };
 
 })(__m['pages'], __m['pages'].exports);
 __m['admin'] = { exports: {} };
@@ -2018,18 +2002,6 @@ async function handle(req, res) {
     return res.end();
   }
 
-  if (method === 'GET' && path.startsWith('/preview/')) {
-    const pm = path.match(/^\/preview\/(a|b|c)(?:\/(mark)|\/p\/([a-z0-9-]+))?$/);
-    if (pm) {
-      const theme = pm[1];
-      if (pm[2]) return sendHtml(res, 200, pages.markPage(lang, theme));
-      if (pm[3]) {
-        const html = pages.productPage(lang, pm[3], theme);
-        return html ? sendHtml(res, 200, html) : sendHtml(res, 404, 'not found');
-      }
-      return sendHtml(res, 200, pages.homePage(lang, theme));
-    }
-  }
   if (method === 'GET' && path === '/') return sendHtml(res, 200, pages.homePage(lang));
   if (method === 'GET' && path === '/pricing') {
     return sendHtml(res, 200, layout({ lang, title: 'Pricing', body: `<h1>${lang === 'ar' ? 'الأسعار' : 'Pricing'}</h1><div class="panel">${legal.pricing()}</div>` }));
