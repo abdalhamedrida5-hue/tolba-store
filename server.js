@@ -1258,7 +1258,7 @@ table.admin-table tr td:last-child{border-bottom:0}
 table.admin-table td:before{content:attr(data-label);color:var(--muted);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding-top:2px}
 table.admin-table td:not([data-label]):before{content:""}
 }
-@media(max-width:620px){h1{font-size:26px}.kv{grid-template-columns:120px 1fr}.walletbox .num{font-size:22px}.hero{padding:30px 20px}.phero{padding:24px 18px}}
+@media(max-width:620px){h1{font-size:26px}.kv{grid-template-columns:120px 1fr}.kv div{overflow-wrap:anywhere;word-break:break-word}.walletbox .num{font-size:22px}.hero{padding:30px 20px}.phero{padding:24px 18px}}
 `;
 
 const MARK = `<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" style="flex:0 0 auto"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24324B"/><stop offset="1" stop-color="#0B111D"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="11" fill="url(#tg)"/><path d="M11.5 13.5h17M20 13.5v14.5" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/><circle cx="29.5" cy="27.5" r="3.4" fill="#12B886"/></svg>`;
