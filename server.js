@@ -2257,8 +2257,8 @@ async function notifyAdminChannels(order, req, attempt) {
   };
   await store.persist();
   await store.audit({ actor: 'system', action: 'order.notify', orderId: order.id, detail: `telegram ${telegramStatus}, email ${emailStatus}, attempt ${attempt}` });
-  const bothFailed = telegramStatus === 'failed' && emailStatus === 'failed';
-  if (bothFailed && attempt < 3) {
+  const noChannelWorked = telegramStatus !== 'sent' && emailStatus !== 'sent';
+  if (noChannelWorked && attempt < 3) {
     const t = setTimeout(() => {
       notifyAdminChannels(order, req, attempt + 1).catch((e) => console.error('[notify] retry failed', String(e.message || e)));
     }, 20000 * attempt);
