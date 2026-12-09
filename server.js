@@ -936,6 +936,7 @@ const STR = {
     other: 'en',
     otherName: 'English',
     store: 'Tolba Software',
+    meta_desc: 'Tolba Software — برامج بنعملها وبتتسلم بكود تفعيل. الدفع تحويل فودافون كاش في مصر.',
     nav_products: 'المنتجات',
     nav_how: 'إزاي تشتري',
     nav_terms: 'الشروط',
@@ -1024,6 +1025,7 @@ const STR = {
     other: 'ar',
     otherName: 'العربية',
     store: 'Tolba Software',
+    meta_desc: 'Tolba Software — software we build, delivered as an activation code. Payment by Vodafone Cash in Egypt.',
     nav_products: 'Products',
     nav_how: 'How it works',
     nav_terms: 'Terms',
@@ -1292,6 +1294,11 @@ function layout({ lang, title, body, admin = false, head = '', theme = 'a' }) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} — ${esc(s.store)}</title>
 <meta name="robots" content="index,follow">
+<meta name="description" content="${esc(s.meta_desc)}">
+<meta name="application-name" content="Tolba Software">
+<meta property="og:site_name" content="Tolba Software">
+<meta property="og:title" content="${esc(title)} — Tolba Software">
+<meta property="og:description" content="${esc(s.meta_desc)}">
 <style>${CSS}</style>${head}
 </head>
 <body>
