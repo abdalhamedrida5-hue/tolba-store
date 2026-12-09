@@ -499,6 +499,7 @@ function decrypt(b64) {
 
 const state = {
   orders: {},
+  notify: {},
   customers: {},
   codes: {},
   audit: [],
@@ -546,6 +547,16 @@ async function ghPut(path, contentB64, sha, message) {
   return res.json();
 }
 
+async function ghDelete(path, sha) {
+  const res = await fetch(apiUrl(path), {
+    method: 'DELETE',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: `delete ${path}`, sha, branch: GH_BRANCH })
+  });
+  if (!res.ok) throw new Error(`github delete ${path}: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
 function localMode() {
   return !GH_TOKEN;
 }
@@ -562,6 +573,7 @@ async function load() {
       state.codes = {};
       state.audit = [];
       state.customers = {};
+      state.notify = {};
       state.loadedAt = new Date().toISOString();
       return state;
     }
@@ -570,6 +582,7 @@ async function load() {
     state.codes = doc.codes || {};
     state.audit = doc.audit || [];
     state.customers = doc.customers || {};
+    state.notify = doc.notify || {};
     state.loadedAt = new Date().toISOString();
     return state;
   }
@@ -580,6 +593,7 @@ async function load() {
       state.codes = {};
       state.audit = [];
       state.customers = {};
+      state.notify = {};
       state.loadedAt = new Date().toISOString();
       return state;
     }
@@ -588,6 +602,7 @@ async function load() {
     state.codes = doc.codes || {};
     state.audit = doc.audit || [];
     state.customers = doc.customers || {};
+    state.notify = doc.notify || {};
     state.loadedAt = new Date().toISOString();
     return state;
   }
@@ -605,6 +620,7 @@ async function load() {
   state.codes = doc.codes || {};
   state.audit = doc.audit || [];
     state.customers = doc.customers || {};
+    state.notify = doc.notify || {};
   state.sha = file.sha;
   state.loadedAt = new Date().toISOString();
   return state;
@@ -614,7 +630,7 @@ let chain = Promise.resolve();
 
 function persist() {
   chain = chain.then(async () => {
-    const doc = { v: 1, orders: state.orders, codes: state.codes, customers: state.customers, audit: state.audit.slice(-2000) };
+    const doc = { v: 1, orders: state.orders, codes: state.codes, customers: state.customers, notify: state.notify, audit: state.audit.slice(-2000) };
     const enc = encrypt(JSON.stringify(doc));
     const payload = Buffer.from(enc, 'utf8').toString('base64');
     if (redisMode()) {
@@ -706,7 +722,24 @@ function audit(entry) {
   return persist();
 }
 
-module.exports = { state, load, persist, putReceipt, getReceipt, audit, encrypt, decrypt };
+
+async function delReceipt(orderId) {
+  if (redisMode()) {
+    await upCmd(['DEL', rkeyReceipt(orderId)]);
+    return true;
+  }
+  const rel = `receipts/${orderId}.enc`;
+  if (localMode()) {
+    const f = localPath(rel);
+    if (fs.existsSync(f)) fs.unlinkSync(f);
+    return true;
+  }
+  const file = await ghGet(rel);
+  if (file) await ghDelete(rel, file.sha);
+  return true;
+}
+
+module.exports = { state, load, persist, putReceipt, getReceipt, delReceipt, audit, encrypt, decrypt };
 
 })(__m['store'], __m['store'].exports);
 __m['codes'] = { exports: {} };
@@ -1827,7 +1860,7 @@ function listPage(lang, orders, filter) {
   const body = `
   <div style="display:flex;align-items:center;gap:14px;margin-top:24px;flex-wrap:wrap">
     <h1 style="margin:0">Orders</h1>
-    <div style="margin-inline-start:auto">${tabs} <a class="pill" href="/admin/customers">customer accounts</a></div>
+    <div style="margin-inline-start:auto">${tabs} <a class="pill" href="/admin/customers">customer accounts</a> <a class="pill" href="/admin/settings">alerts</a></div>
     <a class="btn ghost" href="/admin/logout">Sign out</a>
   </div>
   <div class="panel">
@@ -1836,6 +1869,43 @@ function listPage(lang, orders, filter) {
   return layout({ lang, title: 'Orders', body });
 }
 
+
+
+function settingsPage(lang, st) {
+  const tg = st.telegram || {};
+  const body = `
+  <div style="display:flex;align-items:center;gap:14px;margin-top:24px;flex-wrap:wrap">
+    <h1 style="margin:0">Alerts</h1>
+    <div style="margin-inline-start:auto"><a class="pill" href="/admin">orders</a> <a class="pill" href="/admin/customers">customer accounts</a></div>
+    <a class="btn ghost" href="/admin/logout">Sign out</a>
+  </div>
+  ${st.notice ? `<div class="ok">${esc(st.notice)}</div>` : ''}
+  <p class="hint">Every new order sends a Telegram message and an email to the owner. A failed alert never blocks the order.</p>
+  <div class="panel">
+    <h3 style="margin-top:0">Telegram</h3>
+    <div class="kv">
+      <div>Status</div><div>${tg.configured ? '<b>configured</b>' : '<b>not configured</b>'}${tg.source && tg.source !== 'none' ? ' <span class="hint">(' + esc(tg.source) + ')</span>' : ''}</div>
+      <div>Chat ID</div><div style="direction:ltr">${esc(tg.chatId || '—')}</div>
+    </div>
+    <form method="POST" action="/admin/settings/notify">
+      <label for="telegramChatId">Telegram chat ID</label>
+      <input id="telegramChatId" name="telegramChatId" type="text" value="${esc(tg.chatId || '')}" placeholder="5319908359" autocomplete="off">
+      <label for="telegramToken">Bot token (leave empty to keep the saved one)</label>
+      <input id="telegramToken" name="telegramToken" type="password" placeholder="123456:ABC..." autocomplete="off">
+      <p class="hint">The token is stored encrypted with the rest of the store data and is never shown again.</p>
+      <div style="margin-top:14px"><button class="btn" type="submit">Save</button></div>
+    </form>
+    <form method="POST" action="/admin/settings/test" style="margin-top:12px">
+      <button class="btn ghost" type="submit">Send a test message now</button>
+    </form>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Email</h3>
+    <div class="kv"><div>Provider</div><div>${esc(st.email || 'not_configured')}</div></div>
+    <p class="hint">Order alerts also try email to the owner address. With no email provider configured the Telegram alert is the one that reaches him.</p>
+  </div>`;
+  return layout({ lang, title: 'Alerts', body });
+}
 
 function customersPage(lang, list) {
   const rows = list
@@ -1879,6 +1949,7 @@ function detailPage(lang, o, audit, notice) {
       ${o.decidedAt ? `<div>Decided</div><div>${esc(cairo(o.decidedAt))} by <b>${esc(o.decidedBy || '')}</b></div>` : ''}
       ${o.decisionNote ? `<div>Note</div><div>${esc(o.decisionNote)}</div>` : ''}
       <div>Email</div><div>${esc(o.email && o.email.status ? o.email.status : 'not sent')}${o.email && o.email.error ? ' — ' + esc(o.email.error) : ''}</div>
+      <div>Telegram alert</div><div>${esc(o.adminNotify && o.adminNotify.telegram ? o.adminNotify.telegram.status : 'not sent')}${o.adminNotify && o.adminNotify.telegram && o.adminNotify.telegram.error ? ' — ' + esc(o.adminNotify.telegram.error) : ''}${o.adminNotify && o.adminNotify.telegram && o.adminNotify.telegram.messageId ? ' (message ' + esc(String(o.adminNotify.telegram.messageId)) + ')' : ''}</div>
     </div>
     ${o.code ? `<div style="margin-top:16px">
       <div class="hint">Activation code (shown to the owner only)</div>
@@ -1892,6 +1963,8 @@ function detailPage(lang, o, audit, notice) {
       ${o.status === 'pending' ? `<form method="POST" action="/admin/orders/${esc(o.id)}/confirm"><button class="btn" type="submit">Confirm payment and issue code</button></form>` : ''}
       ${o.status === 'pending' ? `<form method="POST" action="/admin/orders/${esc(o.id)}/reject"><input type="hidden" name="reason" value="transfer not verified"><button class="btn danger" type="submit">Reject</button></form>` : ''}
       ${o.status === 'approved' ? `<form method="POST" action="/admin/orders/${esc(o.id)}/resend"><button class="btn ghost" type="submit">Resend email</button></form>` : ''}
+      <form method="POST" action="/admin/orders/${esc(o.id)}/notify"><button class="btn ghost" type="submit">Resend order alert</button></form>
+      <form method="POST" action="/admin/orders/${esc(o.id)}/purge" onsubmit="return confirm('Delete this order for good?')"><button class="btn danger" type="submit">Delete order</button></form>
       <a class="btn ghost" href="/admin/orders/${esc(o.id)}/receipt" target="_blank">Open receipt full size</a>
     </div>
   </div>
@@ -1910,7 +1983,7 @@ function detailPage(lang, o, audit, notice) {
   return layout({ lang, title: o.id, body });
 }
 
-module.exports = { loginPage, listPage, detailPage, customersPage, cairo };
+module.exports = { loginPage, listPage, detailPage, customersPage, settingsPage, cairo };
 
 })(__m['admin'], __m['admin'].exports);
 const http = require('http');
@@ -2103,6 +2176,92 @@ function adminEmail(order, base, receiptUrl) {
   return { subject: `طلب دفع جديد ${order.id} — ${order.amount} ج.م — ${order.product.nameEn}`, html: ar, text };
 }
 
+const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || '';
+
+function telegramConfig() {
+  const cfg = store.state.notify || {};
+  return {
+    token: cfg.telegramToken || TELEGRAM_TOKEN,
+    chatId: cfg.telegramChatId || TELEGRAM_CHAT_ID,
+    source: cfg.telegramToken ? 'dashboard' : TELEGRAM_TOKEN ? 'env' : 'none'
+  };
+}
+
+function telegramConfigured() {
+  const c = telegramConfig();
+  return Boolean(c.token && c.chatId);
+}
+
+async function telegramSend(text) {
+  const cfg = telegramConfig();
+  if (!cfg.token || !cfg.chatId) return { ok: false, error: 'not_configured' };
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${cfg.token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: cfg.chatId, text, parse_mode: 'HTML', disable_web_page_preview: true })
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.ok) return { ok: false, error: `telegram ${res.status}: ${JSON.stringify(body).slice(0, 200)}` };
+    return { ok: true, id: (body.result && body.result.message_id) || null };
+  } catch (e) {
+    return { ok: false, error: String(e.message || e) };
+  }
+}
+
+function telegramOrderText(order, base) {
+  const when = new Date(order.createdAt).toLocaleString('en-GB', { timeZone: 'Africa/Cairo' });
+  return [
+    `<b>طلب جديد ${esc(order.id)}</b>`,
+    `المنتج: ${esc(order.product.nameAr)}${order.product.plan ? ' — ' + esc(order.product.plan) : ''}`,
+    `المبلغ: <b>${order.amount} ج.م</b>${order.freeMonth ? ' (أول شهر مجاني)' : ''}`,
+    `العميل: ${esc(order.customer.name || '—')}`,
+    `الإيميل: ${esc(order.customer.email)}`,
+    order.customer.phone ? `الموبايل: ${esc(order.customer.phone)}` : null,
+    `الوقت: ${esc(when)}`,
+    order.receipt ? `الإيصال: ${base}/admin/orders/${order.id}/receipt` : 'من غير إيصال (طلب مجاني)',
+    `اللوحة: ${base}/admin`
+  ].filter(Boolean).join('\n');
+}
+
+// Notify the owner on every new order. Never throws: a failed notification must not
+// lose the order, so results are stored on the order, audited, and retried once.
+async function notifyAdminChannels(order, req, attempt) {
+  attempt = attempt || 1;
+  const base = baseUrl(req);
+  const tg = await telegramSend(telegramOrderText(order, base));
+  const msg = adminEmail(order, base, `${base}/admin/orders/${order.id}/receipt`);
+  const em = await mailer.send({ to: ADMIN_EMAIL, subject: msg.subject, html: msg.html, text: msg.text });
+  if (WEBHOOK_URL) {
+    try {
+      await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'order.created', order: { id: order.id, product: order.product.slug, amount: order.amount, email: order.customer.email } })
+      });
+    } catch (e) {
+      console.error('[webhook] failed', String(e.message || e));
+    }
+  }
+  const telegramStatus = tg.ok ? 'sent' : tg.error === 'not_configured' ? 'not_configured' : 'failed';
+  const emailStatus = em.ok ? 'sent' : em.error === 'email_not_configured' ? 'not_configured' : 'failed';
+  order.adminNotify = {
+    telegram: { status: telegramStatus, messageId: tg.id || null, error: tg.ok ? null : tg.error, attempts: attempt, at: new Date().toISOString() },
+    email: { status: emailStatus, error: em.ok ? null : em.error, at: new Date().toISOString() }
+  };
+  await store.persist();
+  await store.audit({ actor: 'system', action: 'order.notify', orderId: order.id, detail: `telegram ${telegramStatus}, email ${emailStatus}, attempt ${attempt}` });
+  const bothFailed = telegramStatus === 'failed' && emailStatus === 'failed';
+  if (bothFailed && attempt < 3) {
+    const t = setTimeout(() => {
+      notifyAdminChannels(order, req, attempt + 1).catch((e) => console.error('[notify] retry failed', String(e.message || e)));
+    }, 20000 * attempt);
+    if (t.unref) t.unref();
+  }
+  return order.adminNotify;
+}
+
 async function notifyAdmin(order, req) {
   const base = baseUrl(req);
   const receiptUrl = `${base}/admin/orders/${order.id}/receipt`;
@@ -2182,6 +2341,7 @@ async function handle(req, res) {
       codes: Object.keys(store.state.codes).length,
       customers: Object.keys(store.state.customers || {}).length,
       email: mailer.provider() || 'not_configured',
+      telegram: telegramConfigured() ? 'configured' : 'not_configured',
       saves: store.state.saves,
       last_error: store.state.lastError
     });
@@ -2348,9 +2508,9 @@ async function handle(req, res) {
     }
     store.state.orders[id] = order;
     await store.persist();
-    const notified = await notifyAdmin(order, req);
-    order.adminNotify = { status: notified.ok ? 'sent' : notified.error, provider: notified.provider || null, at: new Date().toISOString() };
-    await store.audit({ actor: 'customer', action: 'order.created', orderId: id, detail: `${product.slug} ${amount} EGP${freeMonth ? ' (first month free)' : ''}, receipt ${bytes.length}B, admin mail ${order.adminNotify.status}`, ip });
+    order.adminNotify = { telegram: { status: 'queued' }, email: { status: 'queued' }, at: new Date().toISOString() };
+    notifyAdminChannels(order, req).catch((e) => console.error('[notify] failed', String(e.message || e)));
+    await store.audit({ actor: 'customer', action: 'order.created', orderId: id, detail: `${product.slug} ${amount} EGP${freeMonth ? ' (first month free)' : ''}, receipt ${bytes.length}B`, ip });
     return sendJson(res, 200, { ok: true, order: { id, token: order.token } });
   }
 
@@ -2387,6 +2547,39 @@ async function handle(req, res) {
 
   /* ------------------------- admin UI ------------------------- */
   const isAdmin = sessionValid(cookies(req).admin);
+  if (path === '/admin/settings' && method === 'GET') {
+    if (!isAdmin) return sendHtml(res, 200, adminui.loginPage(lang, null));
+    const cfg = telegramConfig();
+    return sendHtml(res, 200, adminui.settingsPage(lang, {
+      telegram: { configured: Boolean(cfg.token && cfg.chatId), source: cfg.source, chatId: cfg.chatId || '' },
+      email: mailer.provider() || 'not_configured',
+      notice: url.searchParams.get('saved') ? 'Saved.' : null
+    }));
+  }
+  if (path === '/admin/settings/notify' && method === 'POST') {
+    if (!isAdmin) return sendHtml(res, 200, adminui.loginPage(lang, null));
+    const form = await readForm(req);
+    const token = String(form.telegramToken || '').trim().slice(0, 220);
+    const chatId = String(form.telegramChatId || '').trim().slice(0, 40);
+    store.state.notify = store.state.notify || {};
+    if (token) store.state.notify.telegramToken = token;
+    if (chatId) store.state.notify.telegramChatId = chatId;
+    await store.persist();
+    await store.audit({ actor: 'admin-ui', action: 'settings.notify', detail: `telegram token ${token ? 'updated' : 'unchanged'}, chat id ${chatId ? 'set' : 'unchanged'}` });
+    res.writeHead(302, { Location: '/admin/settings?saved=1' });
+    return res.end();
+  }
+  if (path === '/admin/settings/test' && method === 'POST') {
+    if (!isAdmin) return sendHtml(res, 200, adminui.loginPage(lang, null));
+    const cfg = telegramConfig();
+    const r = await telegramSend('\u2705 \u062a\u062c\u0631\u0628\u0629 \u0625\u0634\u0639\u0627\u0631 \u0645\u0646 \u0645\u062a\u062c\u0631 Tolba — \u0644\u0648 \u0648\u0635\u0644\u062a\u0643 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u062f\u064a \u064a\u0628\u0642\u0649 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0634\u063a\u0627\u0644\u0629. Store notification test.');
+    await store.audit({ actor: 'admin-ui', action: 'settings.test', detail: r.ok ? `telegram test sent, message ${r.id}` : `telegram test failed: ${r.error}` });
+    return sendHtml(res, 200, adminui.settingsPage(lang, {
+      telegram: { configured: Boolean(cfg.token && cfg.chatId), source: cfg.source, chatId: cfg.chatId || '' },
+      email: mailer.provider() || 'not_configured',
+      notice: r.ok ? `Test message sent to Telegram (message ${r.id}).` : `Test failed: ${r.error}`
+    }));
+  }
   if (path === '/admin/customers' && method === 'GET') {
     if (!isAdmin) return sendHtml(res, 200, adminui.loginPage(lang, null));
     const list = Object.values(store.state.customers || {}).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
@@ -2414,7 +2607,7 @@ async function handle(req, res) {
     res.writeHead(302, { Location: '/admin', 'Set-Cookie': 'admin=; Path=/; Max-Age=0' });
     return res.end();
   }
-  if (isAdmin && (m = path.match(/^\/admin\/orders\/(TS-[A-Z0-9]+)(\/receipt|\/confirm|\/reject|\/resend)?$/))) {
+  if (isAdmin && (m = path.match(/^\/admin\/orders\/(TS-[A-Z0-9]+)(\/receipt|\/confirm|\/reject|\/resend|\/notify|\/purge)?$/))) {
     const order = store.state.orders[m[1]];
     if (!order) return sendHtml(res, 404, adminui.loginPage(lang, 'Order not found'));
     const sub = m[2] || '';
@@ -2438,6 +2631,20 @@ async function handle(req, res) {
         await store.audit({ actor: 'admin-ui', action: 'order.rejected', orderId: order.id, detail: order.decisionNote });
       }
       return sendHtml(res, 200, adminui.detailPage(lang, order, auditFor(order.id), 'Rejected.'));
+    }
+    if (sub === '/notify' && method === 'POST') {
+      const st = await notifyAdminChannels(order, req);
+      return sendHtml(res, 200, adminui.detailPage(lang, order, auditFor(order.id), 'Alert resent: telegram ' + st.telegram.status + ', email ' + st.email.status));
+    }
+    if (sub === '/purge' && method === 'POST') {
+      delete store.state.orders[order.id];
+      try {
+        await store.delReceipt(order.id);
+      } catch (e) {}
+      await store.persist();
+      await store.audit({ actor: 'admin-ui', action: 'order.purged', orderId: order.id, detail: `removed ${order.status} order for ${order.customer.email}` });
+      res.writeHead(302, { Location: '/admin' });
+      return res.end();
     }
     if (sub === '/resend' && method === 'POST') {
       if (order.code) {
@@ -2493,6 +2700,21 @@ async function handle(req, res) {
         return sendJson(res, 200, { ok: true, order: publicOrder(order) });
       }
       return sendJson(res, 200, { ok: true, order: publicOrder(order), decidedBy: order.decidedBy || null, decidedAt: order.decidedAt || null });
+    }
+    if (method === 'POST' && (m = path.match(/^\/api\/admin\/orders\/(TS-[A-Z0-9]+)\/(notify|purge)$/))) {
+      const order = store.state.orders[m[1]];
+      if (!order) return sendJson(res, 404, { ok: false, error: 'not_found' });
+      if (m[2] === 'notify') {
+        const status = await notifyAdminChannels(order, req);
+        return sendJson(res, 200, { ok: true, notify: status });
+      }
+      delete store.state.orders[order.id];
+      try {
+        await store.delReceipt(order.id);
+      } catch (e) {}
+      await store.persist();
+      await store.audit({ actor, action: 'order.purged', orderId: order.id, detail: `removed ${order.status} order for ${order.customer.email}` });
+      return sendJson(res, 200, { ok: true, purged: order.id });
     }
     if (method === 'GET' && path === '/api/admin/customers') {
       const list = Object.values(store.state.customers || {}).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 200);
