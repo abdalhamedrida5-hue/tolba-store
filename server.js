@@ -1987,6 +1987,10 @@ module.exports = { loginPage, listPage, detailPage, customersPage, settingsPage,
 
 })(__m['admin'], __m['admin'].exports);
 const http = require('http');
+const dns = require('dns');
+try {
+  dns.setDefaultResultOrder('ipv4first');
+} catch (e) {}
 const crypto = require('crypto');
 
 const { bySlug, SUPPORT_EMAIL } = __req('products');
@@ -2206,7 +2210,8 @@ async function telegramSend(text) {
     if (!res.ok || !body.ok) return { ok: false, error: `telegram ${res.status}: ${JSON.stringify(body).slice(0, 200)}` };
     return { ok: true, id: (body.result && body.result.message_id) || null };
   } catch (e) {
-    return { ok: false, error: String(e.message || e) };
+    const cause = e && e.cause ? (e.cause.code || e.cause.message || String(e.cause)) : '';
+    return { ok: false, error: String(e.message || e) + (cause ? ' [' + cause + ']' : '') };
   }
 }
 
