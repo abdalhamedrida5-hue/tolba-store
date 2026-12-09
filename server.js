@@ -1247,6 +1247,17 @@ nav.main{gap:6px 12px}
 nav.main a{font-size:13px}
 .brand .wm{font-size:15.5px}
 }
+@media(max-width:768px){
+table.admin-table{display:block;width:100%;font-size:14px}
+table.admin-table thead{display:none}
+table.admin-table tbody{display:block}
+table.admin-table tr{display:block;border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:0 0 12px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+table.admin-table tr:hover td{background:transparent}
+table.admin-table td{display:grid;grid-template-columns:minmax(88px,34%) 1fr;gap:10px;align-items:start;border:0;border-bottom:1px solid var(--line);padding:10px 0;text-align:start;overflow-wrap:anywhere;word-break:break-word}
+table.admin-table tr td:last-child{border-bottom:0}
+table.admin-table td:before{content:attr(data-label);color:var(--muted);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding-top:2px}
+table.admin-table td:not([data-label]):before{content:""}
+}
 @media(max-width:620px){h1{font-size:26px}.kv{grid-template-columns:120px 1fr}.walletbox .num{font-size:22px}.hero{padding:30px 20px}.phero{padding:24px 18px}}
 `;
 
@@ -1851,12 +1862,12 @@ function listPage(lang, orders, filter) {
     .map((o) => {
       const pill = `<span class="pill ${o.status}">${o.status}</span>`;
       return `<tr>
-      <td><a href="/admin/orders/${esc(o.id)}">${esc(o.id)}</a></td>
-      <td>${esc(cairo(o.createdAt))}</td>
-      <td>${esc(o.product.name)} <span class="hint">${esc(o.product.plan || '')}</span></td>
-      <td>${o.amount.toLocaleString('en-US')} EGP</td>
-      <td style="direction:ltr">${esc(o.customer.email)}</td>
-      <td>${pill}</td>
+      <td data-label="Order"><a href="/admin/orders/${esc(o.id)}">${esc(o.id)}</a></td>
+      <td data-label="Created">${esc(cairo(o.createdAt))}</td>
+      <td data-label="Product">${esc(o.product.name)} <span class="hint">${esc(o.product.plan || '')}</span></td>
+      <td data-label="Amount">${o.amount.toLocaleString('en-US')} EGP</td>
+      <td data-label="Customer" style="direction:ltr">${esc(o.customer.email)}</td>
+      <td data-label="Status">${pill}</td>
     </tr>`;
     })
     .join('');
@@ -1870,7 +1881,7 @@ function listPage(lang, orders, filter) {
     <a class="btn ghost" href="/admin/logout">Sign out</a>
   </div>
   <div class="panel">
-    ${orders.length ? `<table><thead><tr><th>Order</th><th>Created (Cairo)</th><th>Product</th><th>Amount</th><th>Customer</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="hint">No orders in this view.</p>'}
+    ${orders.length ? `<table class="admin-table"><thead><tr><th>Order</th><th>Created (Cairo)</th><th>Product</th><th>Amount</th><th>Customer</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="hint">No orders in this view.</p>'}
   </div>`;
   return layout({ lang, title: 'Orders', body });
 }
@@ -1916,12 +1927,12 @@ function settingsPage(lang, st) {
 function customersPage(lang, list) {
   const rows = list
     .map((c) => `<tr>
-      <td style="direction:ltr">${esc(c.id)}</td>
-      <td>${esc(cairo(c.createdAt))}</td>
-      <td>${esc(c.name || '—')}</td>
-      <td style="direction:ltr">${esc(c.email || '—')}</td>
-      <td style="direction:ltr">${esc(c.phone || '—')}</td>
-      <td><span class="pill approved">${esc(c.status || 'active')}</span></td>
+      <td data-label="Account" style="direction:ltr">${esc(c.id)}</td>
+      <td data-label="Signed up">${esc(cairo(c.createdAt))}</td>
+      <td data-label="Name">${esc(c.name || '—')}</td>
+      <td data-label="Email" style="direction:ltr">${esc(c.email || '—')}</td>
+      <td data-label="Phone" style="direction:ltr">${esc(c.phone || '—')}</td>
+      <td data-label="Status"><span class="pill approved">${esc(c.status || 'active')}</span></td>
     </tr>`)
     .join('');
   const body = `
@@ -1932,7 +1943,7 @@ function customersPage(lang, list) {
   </div>
   <p class="hint">Free Yalla Nubaria customer accounts sign themselves up: no payment, no code, no confirmation. This list is for the record only.</p>
   <div class="panel">
-    ${list.length ? `<table><thead><tr><th>Account</th><th>Signed up (Cairo)</th><th>Name</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="hint">No customer accounts yet.</p>'}
+    ${list.length ? `<table class="admin-table"><thead><tr><th>Account</th><th>Signed up (Cairo)</th><th>Name</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="hint">No customer accounts yet.</p>'}
   </div>`;
   return layout({ lang, title: 'Customer accounts', body });
 }
@@ -1981,8 +1992,8 @@ function detailPage(lang, o, audit, notice) {
   <div class="panel">
     <h3>History</h3>
     ${audit.length
-      ? `<table><tbody>${audit
-          .map((a) => `<tr><td>${esc(cairo(a.at))}</td><td>${esc(a.action)}</td><td>${esc(a.actor || '')}</td><td>${esc(a.detail || '')}</td></tr>`)
+      ? `<table class="admin-table"><tbody>${audit
+          .map((a) => `<tr><td data-label="Time">${esc(cairo(a.at))}</td><td data-label="Action">${esc(a.action)}</td><td data-label="Actor">${esc(a.actor || '')}</td><td data-label="Detail">${esc(a.detail || '')}</td></tr>`)
           .join('')}</tbody></table>`
       : '<p class="hint">No entries.</p>'}
   </div>`;
