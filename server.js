@@ -1009,6 +1009,8 @@ const STR = {
     redeem_notfound: 'الكود غير موجود',
     footer_note: 'Tolba Software — منتجات رقمية بتتسلم بكود تفعيل.',
     admin: 'لوحة الأدمن',
+    follow_fb: 'تابعنا على فيسبوك',
+    wa_chat: 'كلّمنا على واتساب',
     required: 'مطلوب',
     not_found: 'الصفحة مش موجودة',
     err_email: 'اكتب إيميل صح',
@@ -1095,6 +1097,8 @@ const STR = {
     redeem_notfound: 'Code not found',
     footer_note: 'Tolba Software — digital products delivered as activation codes.',
     admin: 'Admin',
+    follow_fb: 'Follow us on Facebook',
+    wa_chat: 'Chat with us on WhatsApp',
     required: 'required',
     not_found: 'Page not found',
     err_email: 'Enter a valid email',
@@ -1258,6 +1262,15 @@ table.admin-table tr td:last-child{border-bottom:0}
 table.admin-table td:before{content:attr(data-label);color:var(--muted);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding-top:2px}
 table.admin-table td:not([data-label]):before{content:""}
 }
+.wa-float{position:fixed;inset-inline-end:18px;bottom:18px;z-index:60;display:inline-flex;align-items:center;gap:9px;background:#25D366;color:#fff;border-radius:999px;padding:12px 18px;font-weight:700;font-size:14px;line-height:1;text-decoration:none;box-shadow:0 10px 26px rgba(37,211,102,.38);border:1px solid rgba(0,0,0,.04)}
+.wa-float:hover,.wa-float:focus{background:#1EBE5A;color:#fff}
+.wa-float svg{width:22px;height:22px;flex:0 0 auto}
+@media(max-width:768px){
+.wa-float{padding:0;width:56px;height:56px;border-radius:50%;justify-content:center;inset-inline-end:14px;bottom:14px;box-shadow:0 8px 22px rgba(37,211,102,.45)}
+.wa-float span{display:none}
+.wa-float svg{width:28px;height:28px}
+footer{padding-bottom:92px}
+}
 @media(max-width:620px){h1{font-size:26px}.kv{grid-template-columns:120px 1fr}.kv div{overflow-wrap:anywhere;word-break:break-word}.walletbox .num{font-size:22px}.hero{padding:30px 20px}.phero{padding:24px 18px}}
 `;
 
@@ -1299,8 +1312,13 @@ function layout({ lang, title, body, admin = false, head = '', theme = 'a' }) {
   <span>${esc(s.footer_note)}</span>
   <a href="/terms?lang=${lang}">${esc(s.nav_terms)}</a>
   <a href="/refund?lang=${lang}">${esc(s.nav_refund)}</a>
+  <a href="https://www.facebook.com/share/1A8CwZuaUo/" target="_blank" rel="noopener">${esc(s.follow_fb)}</a>
   <a href="/admin">${esc(s.admin)}</a>
 </div></footer>
+<a class="wa-float" href="https://wa.me/201061777039" target="_blank" rel="noopener" aria-label="${esc(s.wa_chat)}" title="${esc(s.wa_chat)}">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12.04 2c-5.5 0-9.96 4.46-9.96 9.96 0 1.76.46 3.45 1.32 4.94L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.5 0 9.96-4.46 9.96-9.96 0-2.66-1.04-5.16-2.92-7.04A9.88 9.88 0 0 0 12.04 2Zm0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.19 8.19 0 0 1-1.26-4.37c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.26.86 5.82 2.41a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.22-8.24 8.22Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.79.97-.14.16-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.48c-.16 0-.43.06-.65.31-.23.25-.86.85-.86 2.06 0 1.21.88 2.39 1 2.55.12.17 1.72 2.63 4.18 3.69.58.25 1.04.4 1.4.51.59.19 1.12.16 1.55.1.47-.07 1.47-.6 1.68-1.19.21-.58.21-1.08.15-1.19-.06-.11-.22-.17-.47-.29Z"/></svg>
+  <span>${esc(s.wa_chat)}</span>
+</a>
 </body></html>`;
 }
 
