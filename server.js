@@ -1279,7 +1279,7 @@ footer{padding-bottom:92px}
 const MARK = `<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" style="flex:0 0 auto"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24324B"/><stop offset="1" stop-color="#0B111D"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="11" fill="url(#tg)"/><path d="M11.5 13.5h17M20 13.5v14.5" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/><circle cx="29.5" cy="27.5" r="3.4" fill="#12B886"/></svg>`;
 
 const MARKS = {
-  a: { mark: MARK, word: '<span class="wm">Tolba<span>.</span>Software</span>' },
+  a: { mark: MARK, word: '<span class="wm">Tolba Software</span>' },
   b: { mark: `<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" style="flex:0 0 auto"><circle cx="20" cy="20" r="19" fill="#111827"/><path d="M12.5 15.5h15M20 15.5v13" stroke="#F59E0B" stroke-width="3.6" stroke-linecap="round"/><circle cx="28.5" cy="25.5" r="2.6" fill="#FFFFFF"/></svg>`, word: '<span class="wm wm-b">tolba<span>software</span></span>' },
   c: { mark: `<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" style="flex:0 0 auto"><rect x="1" y="1" width="38" height="38" rx="8" fill="#EEF0FF" stroke="#4F46E5" stroke-width="1.5"/><rect x="9" y="11" width="22" height="4.4" rx="2.2" fill="#4F46E5"/><rect x="17.8" y="11" width="4.4" height="18" rx="2.2" fill="#4F46E5"/><circle cx="29.5" cy="27.5" r="2.6" fill="#6366F1"/></svg>`, word: '<span class="wm wm-c">Tolba Software</span>' }
 };
